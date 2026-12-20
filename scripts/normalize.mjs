@@ -32,6 +32,16 @@ export function normalizeCategory(c) {
 const SMB = ["카페", "베이커리", "빵", "음식", "식당", "맛집", "한식", "중식", "일식", "양식", "분식", "치킨", "피자", "국밥", "고기", "술집", "바", "디저트",
   "미용", "헤어", "네일", "피부", "에스테틱", "뷰티", "필라테스", "요가", "헬스", "피트니스", "학원", "교육", "과외", "병원", "치과", "한의원", "약국", "동물병원",
   "반려", "애견", "꽃", "세탁", "인테리어", "이사", "청소", "부동산", "숙박", "호텔", "펜션", "캠핑", "여행", "스튜디오", "사진", "웨딩", "자동차", "정비", "렌탈", "택배"];
+// GenRank 카테고리 키 앞부분(services-, products- …)으로 '사업체' 업종을 우선합니다.
+// concepts-·places-·activities-·animals- 같은 개념·장소 카테고리는 가게가 아니므로 뺍니다.
+const NON_BUSINESS = /^(concepts|places|activities|animals|people|events|topics)-/;
+const PREFIX_ORDER = ["services", "products", "software", "orgs"];
+export const businessPriority = (c) => {
+  const key = String(c.key || "");
+  if (NON_BUSINESS.test(key)) return -1;
+  const i = PREFIX_ORDER.indexOf(key.split("-")[0]);
+  return i === -1 ? 0 : PREFIX_ORDER.length - i;
+};
 export const isSmallBusinessCategory = (c) => SMB.some((w) => (c.name || "").includes(w) || (c.group || "").includes(w));
 
 export function normalizeRankings(raw) {
@@ -80,7 +90,7 @@ export function normalizeCitations(raw) {
 const MODEL_LABELS = {
   chatgpt: "ChatGPT", openai: "ChatGPT", gpt: "ChatGPT",
   gemini: "Gemini", claude: "Claude", anthropic: "Claude",
-  google_ai_overviews: "구글 AI 개요", ai_overviews: "구글 AI 개요", google_aio: "구글 AI 개요",
+  google_ai_overviews: "구글 AI 개요", ai_overviews: "구글 AI 개요", ai_overview: "구글 AI 개요", google_aio: "구글 AI 개요",
   google_ai_mode: "구글 AI 모드", ai_mode: "구글 AI 모드",
   naver: "네이버 AI", naver_ai_briefing: "네이버 AI 브리핑", naver_ai_tab: "네이버 AI탭",
   copilot: "Copilot",

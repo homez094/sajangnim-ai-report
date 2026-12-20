@@ -10,7 +10,7 @@
 //   QUESTIONS_PER_CATEGORY=3  카테고리당 AI 답변을 볼 질문 수(기본 3)
 
 import { mkdir, writeFile, rm } from "node:fs/promises";
-import { normalizeCategory, normalizeRankings, normalizeCitations, normalizeQuestionResults, pickList, buildCategoryReport, isSmallBusinessCategory } from "./normalize.mjs";
+import { normalizeCategory, normalizeRankings, normalizeCitations, normalizeQuestionResults, pickList, buildCategoryReport, isSmallBusinessCategory, businessPriority } from "./normalize.mjs";
 
 const BASE = process.env.GENRANK_API_BASE || "https://www.genrank.com/api/v2";
 const KEY = process.env.GENRANK_API_KEY;
@@ -35,6 +35,8 @@ async function api(path, params = {}) {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}`, Accept: "application/json" } });
     if (res.status === 429) {
       const wait = Number(res.headers.get("retry-after") || 10) * 1000;
+      // 하루·한 달 한도에 걸리면 몇 시간씩 기다리지 않고 멈춥니다(지난 배포 화면은 그대로 유지됨).
+      if (wait > 120000) { const err = new Error(`호출 한도 초과(${Math.round(wait / 60000)}분 뒤 재개 가능): ${path}`); err.status = 429; throw err; }
       console.warn(`한도 도달, ${wait / 1000}초 대기: ${path}`);
       await sleep(wait);
       continue;
@@ -63,8 +65,11 @@ async function main() {
     const wanted = new Set(process.env.CATEGORY_KEYS.split(",").map((s) => s.trim()));
     chosen = allCats.filter((c) => wanted.has(c.key));
   } else {
-    chosen = allCats.filter(isSmallBusinessCategory).slice(0, MAX_CATEGORIES);
-    if (chosen.length < 5) chosen = allCats.slice(0, MAX_CATEGORIES);
+    // 사업체 업종(services → products → software → orgs) 중 소상공인 키워드가 있는 것부터 고릅니다.
+    const biz = allCats.filter((c) => businessPriority(c) >= 0);
+    const score = (c) => businessPriority(c) * 10 + (isSmallBusinessCategory(c) ? 5 : 0);
+    chosen = [...biz].sort((a, b) => score(b) - score(a)).slice(0, MAX_CATEGORIES);
+    if (chosen.length < Math.min(5, MAX_CATEGORIES)) chosen = allCats.slice(0, MAX_CATEGORIES);
   }
   console.log(`전체 ${allCats.length}개 중 ${chosen.length}개 카테고리를 받습니다.`);
 
@@ -84,7 +89,8 @@ async function main() {
       const rankings = normalizeRankings(rk).slice(0, 10);
       if (!rankings.length) { console.warn(`순위 없음, 건너뜀: ${cat.name}`); continue; }
       const weekStart = rk?.week_start || rk?.data?.week_start || rankings[0]?.week_start || null;
-      if (weekStart && !meta.week_start) meta.week_start = weekStart;
+      // 화면 하단에는 받은 데이터 중 가장 최근 주차를 표시(업종마다 주차가 다를 수 있음)
+      if (weekStart && (!meta.week_start || weekStart > meta.week_start)) meta.week_start = weekStart;
       if (!meta.methodology_version) meta.methodology_version = rk?.methodology_version || rankings[0]?.methodology_version || null;
 
       let citations = { types: [], domains: [] };
@@ -112,7 +118,7 @@ async function main() {
       console.log(`✓ ${cat.name} (순위 ${rankings.length}, 질문 ${questions.length})`);
     } catch (e) {
       console.warn(`카테고리 실패(${cat.name}):`, e.message);
-      if (e.status === 401 || e.status === 403) throw e;
+      if (e.status === 401 || e.status === 403 || e.status === 429) throw e;
     }
   }
 
