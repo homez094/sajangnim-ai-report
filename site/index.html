@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>사장님 AI 성적표 — 이번 주 AI는 우리 업종에서 누구를 추천했을까?</title>
+  <meta name="description" content="ChatGPT·Gemini·Claude·네이버·구글 AI가 우리 업종에서 어떤 가게를 추천하는지, GenRank.com 데이터로 매주 보여 주는 소상공인용 AI 성적표.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="sample-banner" class="sample-banner" hidden>예시 데이터로 보는 화면입니다 — 실제 GenRank 데이터가 아닙니다</div>
+
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">소상공인을 위한 AI 노출 진단</p>
+      <h1>사장님 <span>AI 성적표</span></h1>
+      <p class="lead">손님은 이제 AI한테 물어보고 옵니다.<br>이번 주 AI는 우리 업종에서 <b>누구를</b> 추천했을까요?</p>
+      <div class="picker">
+        <label for="cat-input" class="sr">업종 찾기</label>
+        <input id="cat-input" list="cat-list" placeholder="업종을 입력하세요 (예: 카페, 미용실, 국밥)" autocomplete="off">
+        <datalist id="cat-list"></datalist>
+      </div>
+      <div id="chips" class="chips"></div>
+    </div>
+  </header>
+
+  <main class="wrap" id="main">
+    <p id="loading" class="muted center">데이터를 불러오는 중…</p>
+    <section id="report" hidden>
+      <div class="report-head">
+        <h2 id="r-title"></h2>
+        <p class="muted" id="r-week"></p>
+      </div>
+
+      <article class="card" id="card-rank">
+        <h3><span class="num">1</span> 이번 주 AI 추천 Top 10</h3>
+        <p class="hint">여러 AI에 같은 질문을 던졌을 때 답변에 자주, 앞쪽에 나온 순서예요.</p>
+        <ol id="rank-list" class="rank-list"></ol>
+      </article>
+
+      <article class="card" id="card-find">
+        <h3><span class="num">2</span> 우리 가게, AI 답변에 나왔을까?</h3>
+        <div class="find-row">
+          <input id="find-input" placeholder="가게 이름을 입력하세요" autocomplete="off">
+          <button id="find-btn">찾기</button>
+        </div>
+        <div id="find-result" class="find-result" aria-live="polite"></div>
+      </article>
+
+      <article class="card" id="card-court">
+        <h3><span class="num">3</span> AI 어전회의 — AI마다 답이 다릅니다</h3>
+        <p class="hint">같은 질문에 AI 신하들이 각각 어떤 가게를 아뢰었는지 보세요.</p>
+        <div class="agree">
+          <div class="gauge"><div id="agree-bar"></div></div>
+          <p id="agree-text"></p>
+        </div>
+        <select id="q-select" aria-label="질문 고르기"></select>
+        <div id="court" class="court"></div>
+      </article>
+
+      <article class="card" id="card-source">
+        <h3><span class="num">4</span> AI는 어디서 정보를 가져올까?</h3>
+        <p class="hint">이 업종 AI 답변이 인용한 출처를 유형별로 모았어요.</p>
+        <div id="type-bar" class="type-bar"></div>
+        <ul id="type-legend" class="legend"></ul>
+        <h4>가장 많이 인용된 곳</h4>
+        <ol id="domain-list" class="domain-list"></ol>
+      </article>
+
+      <article class="card todo" id="card-todo">
+        <h3><span class="num">5</span> 이번 주 사장님 할 일</h3>
+        <ol id="todo-list"></ol>
+        <p class="hint">위 데이터에서 계산한 제안이며, 순위 상승을 보장하지 않습니다.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p class="source">출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · <span id="f-week"></span> · <span id="f-method"></span></p>
+      <p class="muted small">순위는 AI 답변에 나온 빈도를 집계한 지수이며, GenRank.com이나 이 사이트가 특정 가게를 보증하거나 추천하는 것이 아닙니다. 데이터는 매주 한 번 새로 받습니다.</p>
+      <p class="muted small">GenRank.com 개발·영상 공모전 2027 출품작 · <a id="repo-link" href="#" target="_blank" rel="noopener">GitHub ⭐</a></p>
+    </div>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

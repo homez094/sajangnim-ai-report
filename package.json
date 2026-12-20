@@ -1,0 +1,14 @@
+{
+  "name": "sajangnim-ai-report",
+  "version": "1.0.0",
+  "private": true,
+  "description": "사장님 AI 성적표 — GenRank.com 데이터로 보는 소상공인용 AI 추천 순위·출처 진단",
+  "type": "module",
+  "scripts": {
+    "fetch": "node scripts/fetch-data.mjs",
+    "sample": "node scripts/make-sample.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

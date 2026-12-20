@@ -1,0 +1,5 @@
+# 데이터는 GitHub Actions가 매주 새로 받습니다(저장소에 올리지 않음)
+site/data/
+node_modules/
+.env
+*.log
