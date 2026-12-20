@@ -1,0 +1,25 @@
+name: 코드 점검
+
+# 코드가 올라올 때마다 데이터 정리 함수를 점검하고, 예시 데이터로 화면 파일이 만들어지는지 확인합니다(GenRank API 호출 없음).
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 데이터 정리 함수 점검
+        run: npm test
+      - name: 예시 데이터로 화면용 파일 생성 확인
+        run: |
+          npm run sample
+          test -f site/data/index.json
+          node --check site/app.js

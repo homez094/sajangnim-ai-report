@@ -1,13 +1,13 @@
 // 사장님 AI 성적표 — 저장된 주간 데이터(data/)만 읽는 정적 화면. API 키는 쓰지 않습니다.
 
 const TYPE = {
-  portal: { label: "포털·블로그", color: "#16a34a", tip: "네이버 블로그 같은 포털 콘텐츠를 AI가 가장 많이 인용해요. 가게 블로그·소개 글에 메뉴, 가격, 위치, 영업시간을 문장으로 최신화해 두세요." },
-  community: { label: "커뮤니티", color: "#2563eb", tip: "카페·커뮤니티 후기를 AI가 자주 참고해요. 손님 후기가 쌓이는 동네 커뮤니티에 정확한 가게 정보가 보이도록 관리하세요." },
-  directory: { label: "지도·업체정보", color: "#f59e0b", tip: "지도·업체 정보 페이지를 AI가 참고해요. 지도 앱의 가게 정보(영업시간·사진·메뉴·전화번호)를 오늘 날짜 기준으로 점검하세요." },
-  media: { label: "언론", color: "#dc2626", tip: "언론·매거진 기사가 자주 인용돼요. 지역 신문·매거진에 소개된 적이 있다면 가게 소개 글에 그 기사를 함께 연결해 두세요." },
+  portal: { label: "포털·블로그", color: "#16a34a", tip: "네이버 블로그 같은 포털 콘텐츠를 AI가 가장 많이 인용해요. 블로그·소개 글에 상품(메뉴), 가격, 위치, 영업시간을 문장으로 최신화해 두세요." },
+  community: { label: "커뮤니티", color: "#2563eb", tip: "카페·커뮤니티 후기를 AI가 자주 참고해요. 손님 후기가 쌓이는 동네 커뮤니티에 정확한 정보가 보이도록 관리하세요." },
+  directory: { label: "지도·업체정보", color: "#f59e0b", tip: "지도·업체 정보 페이지를 AI가 참고해요. 지도 앱의 업체 정보(영업시간·사진·메뉴·전화번호)를 오늘 날짜 기준으로 점검하세요." },
+  media: { label: "언론", color: "#dc2626", tip: "언론·매거진 기사가 자주 인용돼요. 지역 신문·매거진에 소개된 적이 있다면 소개 글에 그 기사를 함께 연결해 두세요." },
   social: { label: "SNS", color: "#db2777", tip: "SNS 게시물이 인용돼요. 인스타그램 사진에만 의존하지 말고, 게시글 본문에 메뉴 이름과 위치를 글자로 적어 두세요." },
   shopping: { label: "쇼핑", color: "#7c3aed", tip: "쇼핑·판매 페이지가 인용돼요. 온라인 판매 상세 페이지의 제품 설명을 구체적으로 써 두세요." },
-  reference: { label: "백과·참고", color: "#0891b2", tip: "백과·참고 사이트가 인용돼요. 업종 상식형 질문에서는 정확한 용어와 설명을 쓴 글이 유리할 수 있어요." },
+  reference: { label: "백과·참고", color: "#0891b2", tip: "백과·참고 사이트가 인용돼요. 분야 상식형 질문에서는 정확한 용어와 설명을 쓴 글이 유리할 수 있어요." },
   public: { label: "공공기관", color: "#475569", tip: "공공기관 정보가 인용돼요. 지자체·공공 플랫폼의 업체 등록 정보가 있다면 최신인지 확인하세요." },
   other: { label: "기타", color: "#a8a29e", tip: "" },
 };
@@ -71,7 +71,7 @@ async function openCategory(key) {
   try {
     current = await getJSON(`data/c/${encodeURIComponent(key)}.json`);
   } catch {
-    $("#loading").textContent = "이 업종 데이터를 불러오지 못했습니다.";
+    $("#loading").textContent = "이 분야 데이터를 불러오지 못했습니다.";
     return;
   }
   history.replaceState(null, "", `#${encodeURIComponent(key)}`);
@@ -118,7 +118,7 @@ function findStore() {
   const names = Object.keys(current.mentioned || {});
   const hit = names.find((n) => norm(n) === norm(q)) || names.find((n) => norm(n).includes(norm(q)));
   if (!hit) {
-    box.innerHTML = `<div class="no"><b>「${esc(q)}」</b>은(는) 이번 주 이 업종 AI 답변 표본에서 보이지 않았어요.<br>아래 <b>④ 출처</b>와 <b>⑤ 할 일</b>을 참고해, AI가 자주 인용하는 곳에 가게 정보를 정확히 올려 두세요.</div>`;
+    box.innerHTML = `<div class="no"><b>「${esc(q)}」</b>은(는) 이번 주 이 분야 AI 답변 표본에서 보이지 않았어요.<br>아래 <b>④ 출처</b>와 <b>⑤ 할 일</b>을 참고해, AI가 자주 인용하는 곳에 우리 정보를 정확히 올려 두세요.</div>`;
     return;
   }
   const rank = current.rankings.find((r) => r.name === hit);
@@ -131,7 +131,7 @@ function renderQuestions() {
   const sel = $("#q-select");
   if (!qs.length) {
     sel.hidden = true;
-    $("#court").innerHTML = `<p class="muted">이번 주 이 업종의 AI별 답변 표본이 없습니다.</p>`;
+    $("#court").innerHTML = `<p class="muted">이번 주 이 분야의 AI별 답변 표본이 없습니다.</p>`;
     setAgreement(null);
     return;
   }
@@ -157,7 +157,7 @@ function renderCourt(i) {
     <div class="minister">
       <div class="who">${esc(m.model)} 신하</div>
       <ol>${m.brands.slice(0, 3).map((b) => `<li class="${count[b] >= 2 ? "common" : ""}">${esc(b)}</li>`).join("")}</ol>
-    </div>`).join("") + `<p class="muted small" style="grid-column:1/-1;margin:4px 0 0">굵은 주황 글씨 = 두 곳 이상의 AI가 함께 추천한 가게</p>`;
+    </div>`).join("") + `<p class="muted small" style="grid-column:1/-1;margin:4px 0 0">굵은 주황 글씨 = 두 곳 이상의 AI가 함께 추천한 브랜드</p>`;
 }
 
 function renderSources() {
@@ -177,15 +177,15 @@ function renderTodo() {
   const types = current.citations?.types || [];
   for (const t of types.filter((t) => TYPE[t.type]?.tip).slice(0, 2)) todo.push(`${TYPE[t.type].tip} <small>(인용 비중 ${pct(t.share)})</small>`);
   const top = current.citations?.domains?.[0];
-  if (top) todo.push(`이 업종에서 AI가 가장 많이 인용한 곳은 <b>${esc(top.domain)}</b>이에요. 그곳에서 우리 가게 정보가 정확한지 먼저 확인하세요.`);
+  if (top) todo.push(`이 분야에서 AI가 가장 많이 인용한 곳은 <b>${esc(top.domain)}</b>이에요. 그곳에서 우리 브랜드 정보가 정확한지 먼저 확인하세요.`);
   const ag = current.agreement?.score;
   if (ag !== undefined && ag !== null) {
-    if (ag < 30) todo.push("AI마다 추천이 크게 달라요. 한 곳의 결과만 보고 판단하지 말고, 여러 AI에 직접 우리 업종을 물어보세요.");
-    else if (ag >= 60) todo.push("AI들의 추천이 비슷해요. 상위권이 굳어지는 중이니, 우리 가게만의 대표 메뉴·특징을 글로 분명하게 적어 두세요.");
+    if (ag < 30) todo.push("AI마다 추천이 크게 달라요. 한 곳의 결과만 보고 판단하지 말고, 여러 AI에 직접 우리 분야를 물어보세요.");
+    else if (ag >= 60) todo.push("AI들의 추천이 비슷해요. 상위권이 굳어지는 중이니, 우리만의 대표 상품·특징을 글로 분명하게 적어 두세요.");
   }
   const hasHistory = current.rankings.some((r) => r.prev !== null && r.prev !== undefined);
   const newcomer = hasHistory && current.rankings.find((r) => r.prev === null || r.prev === undefined);
-  if (newcomer) todo.push(`이번 주 새로 순위에 들어온 <b>${esc(newcomer.name)}</b>처럼 변화가 있는 업종이에요. 다음 주 순위도 확인해 보세요.`);
+  if (newcomer) todo.push(`이번 주 새로 순위에 들어온 <b>${esc(newcomer.name)}</b>처럼 변화가 있는 분야예요. 다음 주 순위도 확인해 보세요.`);
   $("#todo-list").innerHTML = todo.slice(0, 3).map((t) => `<li>${t}</li>`).join("") || "<li>이번 주 제안할 내용이 없습니다.</li>";
 }
 
