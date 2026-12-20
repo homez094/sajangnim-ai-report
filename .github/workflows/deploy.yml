@@ -1,0 +1,48 @@
+name: 주간 데이터 갱신 및 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 매주 월요일 10:00 KST (UTC 01:00). GenRank 한국 인덱스는 매주 갱신됩니다.
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: GenRank API에서 이번 주 데이터 받기
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          CATEGORY_KEYS: ${{ vars.CATEGORY_KEYS }}
+          MAX_CATEGORIES: ${{ vars.MAX_CATEGORIES }}
+        run: node scripts/fetch-data.mjs
+      - name: 예시 데이터가 배포되지 않는지 확인
+        run: node -e "const m=require('./site/data/index.json').meta; if(m.sample){console.error('예시 데이터는 배포하지 않습니다'); process.exit(1)}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
