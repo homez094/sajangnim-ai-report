@@ -62,10 +62,20 @@ export function normalizeRankings(raw) {
 
 export const SOURCE_TYPES = ["portal", "social", "community", "directory", "shopping", "media", "reference", "public", "other"];
 
+// 응답마다 '전체 답변 수' 필드 이름이 다를 수 있어 숫자인 첫 값을 씁니다(배열 등은 건너뜀).
+const firstNumber = (...vals) => {
+  for (const v of vals) { const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v; if (typeof n === "number" && Number.isFinite(n)) return n; }
+  return null;
+};
+const asRate = (v) => (typeof v === "number" && v >= 0 && v <= 1 ? v : typeof v === "number" && v > 1 && v <= 100 ? v / 100 : null);
+
 export function normalizeCitations(raw) {
+  const totalAnswers = firstNumber(raw?.answers, raw?.total_answers, raw?.answer_count, raw?.answers_count, raw?.total,
+    raw?.meta?.answers, raw?.meta?.total_answers, raw?.data?.answers, raw?.data?.total_answers, raw?.summary?.answers, raw?.summary?.total_answers);
   const domains = pickList(raw, ["citations", "sources", "domains"]).map((d) => {
     const responses = Number(d.responses ?? d.response_count ?? d.count ?? 0);
-    const answers = Number(d.answers ?? d.answer_count ?? d.total_answers ?? raw?.answers ?? raw?.total_answers ?? 0);
+    const answers = firstNumber(d.answers, d.answer_count, d.total_answers, d.answers_count, totalAnswers) ?? 0;
+    const rate = asRate(firstNumber(d.share, d.rate, d.citation_rate, d.response_rate, d.answer_share));
     return {
       domain: d.domain || d.host || d.source || nameOf(d),
       type: SOURCE_TYPES.includes(d.type) ? d.type : SOURCE_TYPES.includes(d.source_type) ? d.source_type : "other",
@@ -73,6 +83,7 @@ export function normalizeCitations(raw) {
       answers,
       questions: Number(d.questions ?? d.question_count ?? 0),
       models: Number(d.models ?? d.model_count ?? 0),
+      rate,
     };
   }).filter((d) => d.domain);
   domains.sort((a, b) => b.responses - a.responses);
@@ -83,7 +94,7 @@ export function normalizeCitations(raw) {
   return {
     types,
     // 답변 대비 인용 비율은 API 안내대로 responses / answers 로 직접 계산
-    domains: domains.slice(0, 8).map((d) => ({ ...d, share: d.answers ? d.responses / d.answers : null })),
+    domains: domains.slice(0, 8).map(({ rate, ...d }) => ({ ...d, share: d.answers ? d.responses / d.answers : rate })),
   };
 }
 
@@ -161,4 +172,20 @@ export function buildCategoryReport({ category, rankings, citations, questions, 
     agreement,
     mentioned: Object.fromEntries(Object.entries(mentioned).map(([k, v]) => [k, [...v]])),
   };
+}
+
+// 주차별 순위 기록을 이어 붙입니다(최근 8주). 지난 배포의 기록 + GenRank의 지난주 순위(previous_rank)로 시작합니다.
+const addDays = (iso, days) => { const t = Date.parse(iso); if (Number.isNaN(t)) return null; return new Date(t + days * 86400000).toISOString().slice(0, 10); };
+export function mergeHistory(prevHistory, rankings, weekStart, keep = 8) {
+  const map = new Map((Array.isArray(prevHistory) ? prevHistory : []).filter((h) => h && h.week && h.ranks).map((h) => [h.week, h.ranks]));
+  const week = weekStart ? String(weekStart).slice(0, 10) : null;
+  if (week) {
+    const lastWeek = addDays(week, -7);
+    if (lastWeek && !map.has(lastWeek)) {
+      const prev = Object.fromEntries(rankings.filter((r) => r.prev !== null && r.prev !== undefined).map((r) => [r.name, r.prev]));
+      if (Object.keys(prev).length) map.set(lastWeek, prev);
+    }
+    map.set(week, Object.fromEntries(rankings.map((r) => [r.name, r.rank])));
+  }
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-keep).map(([w, ranks]) => ({ week: w, ranks }));
 }

@@ -2,13 +2,14 @@
   "name": "sajangnim-ai-report",
   "version": "1.0.0",
   "private": true,
-  "description": "사장님 AI 성적표 — GenRank.com 데이터로 보는 소상공인용 AI 추천 순위·출처 진단",
+  "description": "우리 브랜드 AI 성적표 — GenRank.com 데이터로 보는 작은 브랜드용 주간 AI 추천 진단",
   "type": "module",
   "scripts": {
     "fetch": "node scripts/fetch-data.mjs",
     "sample": "node scripts/make-sample.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "reuse": "node scripts/reuse-data.mjs"
   },
   "engines": {
     "node": ">=20"

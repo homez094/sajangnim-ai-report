@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>사장님 AI 성적표 — 이번 주 AI는 우리 분야에서 어떤 브랜드를 추천했을까?</title>
-  <meta name="description" content="ChatGPT·Gemini·Claude·네이버·구글 AI가 우리 분야에서 어떤 브랜드를 추천하는지, GenRank.com 데이터로 매주 보여 주는 소상공인·브랜드 담당자용 AI 성적표.">
+  <title>우리 브랜드 AI 성적표 — 이번 주 AI는 우리 분야에서 누구를 추천했을까?</title>
+  <meta name="description" content="ChatGPT·Gemini·Claude·네이버·구글 AI가 우리 분야에서 어떤 브랜드를 추천하는지, GenRank.com 데이터로 매주 보여 주는 작은 브랜드·앱·서비스 담당자용 주간 AI 성적표.">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="style.css">
@@ -14,15 +14,16 @@
 
   <header class="hero">
     <div class="wrap">
-      <p class="eyebrow">소상공인·작은 브랜드를 위한 AI 노출 진단</p>
-      <h1>사장님 <span>AI 성적표</span></h1>
+      <p class="eyebrow">작은 브랜드·앱·서비스 담당자를 위한 주간 AI 추천 진단</p>
+      <h1>우리 브랜드 <span>AI 성적표</span></h1>
       <p class="lead">손님은 이제 검색 대신 AI한테 물어보고 고릅니다.<br>이번 주 AI는 우리 분야에서 <b>어떤 브랜드를</b> 추천했을까요?</p>
       <div class="picker">
         <label for="cat-input" class="sr">분야 찾기</label>
-        <input id="cat-input" list="cat-list" placeholder="우리 분야를 입력하세요 (예: 뷰티, 반려동물 용품, 음식 배달)" autocomplete="off">
+        <input id="cat-input" list="cat-list" placeholder="우리 분야를 입력하세요 (예: 건강 및 피트니스 앱, 반려동물 용품, 뷰티)" autocomplete="off">
         <datalist id="cat-list"></datalist>
       </div>
       <div id="chips" class="chips"></div>
+      <p id="split" class="split"></p>
       <ol class="steps" aria-label="보는 순서"><li>분야 고르기</li><li>AI 추천 순위·AI별 차이 보기</li><li>이번 주 할 일 확인</li></ol>
     </div>
   </header>
@@ -39,13 +40,15 @@
         <h3><span class="num">1</span> 이번 주 AI 추천 Top 10</h3>
         <p class="hint">여러 AI에 같은 질문을 던졌을 때 답변에 자주, 앞쪽에 나온 순서예요.</p>
         <ol id="rank-list" class="rank-list"></ol>
+        <p id="trend-note" class="muted small"></p>
+        <p id="score-note" class="muted small"></p>
       </article>
 
       <article class="card" id="card-find">
         <h3><span class="num">2</span> 우리 브랜드, AI 답변에 나왔을까?</h3>
         <div class="find-row">
           <input id="find-input" placeholder="가게·브랜드 이름을 입력하세요" autocomplete="off">
-          <button id="find-btn">찾기</button>
+          <button type="button" id="find-btn">찾기</button>
         </div>
         <div id="find-result" class="find-result" aria-live="polite"></div>
       </article>
@@ -58,12 +61,13 @@
           <p id="agree-text"></p>
         </div>
         <select id="q-select" aria-label="질문 고르기"></select>
+        <p id="q-text" class="q-text"></p>
         <div id="court" class="court"></div>
       </article>
 
       <article class="card" id="card-source">
         <h3><span class="num">4</span> AI는 어디서 정보를 가져올까?</h3>
-        <p class="hint">이 분야 AI 답변이 인용한 출처를 유형별로 모았어요.</p>
+        <p class="hint">이 분야 AI 답변이 인용한 사이트를 유형별로 모았어요. 비중 = 인용된 사이트들 중 그 유형이 차지한 비율.</p>
         <div id="type-bar" class="type-bar"></div>
         <ul id="type-legend" class="legend"></ul>
         <h4>가장 많이 인용된 곳</h4>
@@ -71,7 +75,7 @@
       </article>
 
       <article class="card todo" id="card-todo">
-        <h3><span class="num">5</span> 이번 주 사장님 할 일</h3>
+        <h3><span class="num">5</span> 이번 주 브랜드 담당자 할 일</h3>
         <ol id="todo-list"></ol>
         <p class="hint">위 데이터에서 계산한 제안이며, 순위 상승을 보장하지 않습니다.</p>
       </article>

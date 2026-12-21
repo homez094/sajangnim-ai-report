@@ -1,7 +1,10 @@
 name: 주간 데이터 갱신 및 배포
 
 on:
-  # 코드 수정만으로는 API를 다시 부르지 않습니다(일일 호출 한도 보호). 데이터는 매주 자동 갱신, 필요하면 Run workflow로 수동 실행.
+  # 코드가 바뀌면(push) API를 다시 부르지 않고 지금 배포된 데이터를 재사용해 새 코드로 다시 배포합니다(제출 커밋 = 배포 화면, 호출 한도 보호).
+  # 데이터는 매주 월요일 자동 수집, 필요하면 Run workflow로 수동 수집.
+  push:
+    branches: [main]
   schedule:
     # 매주 월요일 10:00 KST (UTC 01:00). GenRank 한국 인덱스는 매주 갱신됩니다.
     - cron: "0 1 * * 1"
@@ -24,7 +27,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: 배포된 데이터 재사용 (코드만 바뀐 경우, API 호출 없음)
+        if: github.event_name == 'push'
+        run: node scripts/reuse-data.mjs
       - name: GenRank API에서 이번 주 데이터 받기
+        if: github.event_name != 'push'
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
           CATEGORY_KEYS: ${{ vars.CATEGORY_KEYS }}

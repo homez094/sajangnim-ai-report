@@ -10,7 +10,7 @@
 //   QUESTIONS_PER_CATEGORY=3  카테고리당 AI 답변을 볼 질문 수(기본 3)
 
 import { mkdir, writeFile, rm } from "node:fs/promises";
-import { normalizeCategory, normalizeRankings, normalizeCitations, normalizeQuestionResults, pickList, buildCategoryReport, isSmallBusinessCategory, businessPriority } from "./normalize.mjs";
+import { normalizeCategory, normalizeRankings, normalizeCitations, normalizeQuestionResults, pickList, buildCategoryReport, isSmallBusinessCategory, businessPriority, mergeHistory } from "./normalize.mjs";
 
 const BASE = process.env.GENRANK_API_BASE || "https://www.genrank.com/api/v2";
 const KEY = process.env.GENRANK_API_KEY;
@@ -24,6 +24,24 @@ if (!KEY) {
 }
 
 let calls = 0;
+// 지난 배포 화면 주소(주차별 순위 기록을 이어 붙이기 위해 읽음). GitHub Actions에서는 저장소 이름으로 자동 계산합니다.
+const [OWNER, REPO] = String(process.env.GITHUB_REPOSITORY || "").split("/");
+const SITE_URL = process.env.SITE_URL || (OWNER && REPO ? `https://${OWNER}.github.io/${REPO}/` : null);
+async function previousReport(key) {
+  if (!SITE_URL) return null;
+  try {
+    const r = await fetch(`${SITE_URL}data/c/${encodeURIComponent(key)}.json`, { cache: "no-store" });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+// 응답 형식 확인용: 처음 한 번만 필드 이름(값 아님)을 로그에 남깁니다.
+const loggedShapes = new Set();
+function logShape(label, raw) {
+  if (loggedShapes.has(label) || !raw || typeof raw !== "object") return;
+  loggedShapes.add(label);
+  const list = pickList(raw, ["responses", "citations", "rankings", "questions"]);
+  console.log(`[형식] ${label} 최상위: ${Object.keys(raw).join(", ")}${list[0] && typeof list[0] === "object" ? ` / 항목: ${Object.keys(list[0]).join(", ")}` : ""}`);
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function api(path, params = {}) {
@@ -69,7 +87,12 @@ async function main() {
     const biz = allCats.filter((c) => businessPriority(c) >= 0);
     const score = (c) => businessPriority(c) * 10 + (isSmallBusinessCategory(c) ? 5 : 0);
     chosen = [...biz].sort((a, b) => score(b) - score(a)).slice(0, MAX_CATEGORIES);
-    if (chosen.length < Math.min(5, MAX_CATEGORIES)) chosen = allCats.slice(0, MAX_CATEGORIES);
+    if (!chosen.length) {
+      console.warn("경고: 사업체 분야(services-·products-·software-·orgs-)를 찾지 못해 전체 목록 앞쪽을 씁니다. CATEGORY_KEYS 로 직접 지정하세요.");
+      chosen = allCats.slice(0, MAX_CATEGORIES);
+    } else if (chosen.length < Math.min(5, MAX_CATEGORIES)) {
+      console.warn(`경고: 사업체 분야가 ${chosen.length}개뿐입니다(개념·장소 분야는 넣지 않음).`);
+    }
   }
   console.log(`전체 ${allCats.length}개 중 ${chosen.length}개 카테고리를 받습니다.`);
 
@@ -86,6 +109,7 @@ async function main() {
   for (const cat of chosen) {
     try {
       const rk = await api(`/categories/${encodeURIComponent(cat.key)}/rankings`, { limit: 10 });
+      logShape("rankings", rk);
       const rankings = normalizeRankings(rk).slice(0, 10);
       if (!rankings.length) { console.warn(`순위 없음, 건너뜀: ${cat.name}`); continue; }
       const weekStart = rk?.week_start || rk?.data?.week_start || rankings[0]?.week_start || null;
@@ -94,7 +118,7 @@ async function main() {
       if (!meta.methodology_version) meta.methodology_version = rk?.methodology_version || rankings[0]?.methodology_version || null;
 
       let citations = { types: [], domains: [] };
-      try { citations = normalizeCitations(await api(`/categories/${encodeURIComponent(cat.key)}/citations`)); }
+      try { const ct = await api(`/categories/${encodeURIComponent(cat.key)}/citations`); logShape("citations", ct); citations = normalizeCitations(ct); }
       catch (e) { console.warn(`출처 생략(${cat.name}):`, e.message); }
 
       let questions = [];
@@ -106,6 +130,7 @@ async function main() {
         for (const q of qs) {
           try {
             const r = await api(`/questions/${encodeURIComponent(q.slug)}/results`);
+            logShape("questions/results", r);
             const norm = normalizeQuestionResults(r, q);
             if (norm.models.length) questions.push(norm);
           } catch (e) { console.warn(`질문 결과 생략(${q.slug}):`, e.message); }
@@ -113,6 +138,8 @@ async function main() {
       } catch (e) { console.warn(`질문 목록 생략(${cat.name}):`, e.message); }
 
       const report = buildCategoryReport({ category: cat, rankings, citations, questions, week_start: weekStart });
+      const prev = await previousReport(cat.key);
+      report.history = mergeHistory(prev?.history, rankings, weekStart || new Date().toISOString().slice(0, 10));
       await writeFile(new URL(`c/${encodeURIComponent(cat.key)}.json`, OUT), JSON.stringify(report));
       index.push({ key: cat.key, name: cat.name, group: cat.group, top1: rankings[0]?.name || null, agreement: report.agreement?.score ?? null, topSourceType: report.citations.types[0]?.type || null });
       console.log(`✓ ${cat.name} (순위 ${rankings.length}, 질문 ${questions.length})`);
@@ -125,7 +152,7 @@ async function main() {
   if (!index.length) throw new Error("저장된 카테고리가 없습니다. 배포를 중단합니다(빈 화면 배포 방지).");
 
   const out = {
-    meta: { ...meta, generated_at: new Date().toISOString(), sample: false, source: "GenRank.com", api_calls: calls },
+    meta: { ...meta, generated_at: new Date().toISOString(), sample: false, source: "GenRank.com", api_calls: calls, commit: (process.env.GITHUB_SHA || "").slice(0, 7) || null },
     categories: index.sort((a, b) => a.name.localeCompare(b.name, "ko")),
   };
   await writeFile(new URL("index.json", OUT), JSON.stringify(out));

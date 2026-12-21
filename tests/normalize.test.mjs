@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   pickList, normalizeCategory, normalizeRankings, normalizeCitations,
-  modelLabel, normalizeQuestionResults, agreementScore, businessPriority, buildCategoryReport,
+  modelLabel, normalizeQuestionResults, agreementScore, businessPriority, buildCategoryReport, mergeHistory,
 } from "../scripts/normalize.mjs";
 
 test("pickList: 응답이 감싸여 있어도 목록을 찾는다", () => {
@@ -76,4 +76,26 @@ test("buildCategoryReport: 합의도 평균과 브랜드 찾기 목록", () => {
   assert.equal(rep.agreement.score, 100);
   assert.deepEqual(rep.mentioned.A.sort(), ["ChatGPT", "Gemini"]);
   assert.deepEqual(rep.mentioned.Z, []);
+});
+
+test("normalizeCitations: 전체 답변 수가 최상위 다른 이름이어도, 비율 필드만 있어도 계산", () => {
+  const a = normalizeCitations({ total_answers: 200, data: [{ domain: "a.com", type: "portal", responses: 50 }] });
+  assert.equal(a.domains[0].share, 0.25);
+  const b = normalizeCitations({ answers: [1, 2], data: [{ domain: "b.com", type: "portal", responses: 5, share: 0.4 }] });
+  assert.equal(b.domains[0].share, 0.4); // 배열은 답변 수로 쓰지 않음
+  const c = normalizeCitations({ data: [{ domain: "c.com", responses: 5, rate: 35 }] });
+  assert.equal(c.domains[0].share, 0.35);
+});
+
+test("mergeHistory: 지난주 순위로 시작, 같은 주는 덮어쓰기, 최근 8주만", () => {
+  const r = [{ name: "A", rank: 1, prev: 3 }, { name: "B", rank: 2, prev: null }];
+  const h1 = mergeHistory([], r, "2026-12-20");
+  assert.deepEqual(h1.map((h) => h.week), ["2026-12-13", "2026-12-20"]);
+  assert.equal(h1[0].ranks.A, 3);
+  const h2 = mergeHistory(h1, [{ name: "A", rank: 2, prev: 1 }], "2026-12-20");
+  assert.equal(h2.length, 2);
+  assert.equal(h2[1].ranks.A, 2);
+  let h = [];
+  for (let i = 0; i < 12; i++) h = mergeHistory(h, [{ name: "A", rank: 1, prev: null }], `2026-0${1 + Math.floor(i / 4)}-${String(1 + (i % 4) * 7).padStart(2, "0")}`);
+  assert.equal(h.length, 8);
 });
