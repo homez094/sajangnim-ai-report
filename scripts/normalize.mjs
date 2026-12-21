@@ -1,4 +1,6 @@
 // API 응답을 화면용 형태로 바꿉니다. 응답 필드 이름이 조금 달라도 동작하도록 넓게 받습니다.
+import { canonBrand } from "../site/canon.js";
+export { canonBrand };
 
 export function pickList(x, extraKeys = []) {
   if (Array.isArray(x)) return x;
@@ -139,8 +141,9 @@ export function normalizeQuestionResults(raw, q = {}) {
 }
 
 // AI끼리 추천이 얼마나 겹치는지(상위 3개 브랜드 기준, 두 AI씩 짝지은 자카드 유사도의 평균, 0~100)
+// 같은 브랜드의 다른 표기(쿠쿠/Cuckoo Electronics 등)는 canonBrand 로 같은 것으로 셉니다.
 export function agreementScore(models) {
-  const sets = models.map((m) => new Set(m.brands.slice(0, 3)));
+  const sets = models.map((m) => new Set(m.brands.slice(0, 3).map(canonBrand)));
   if (sets.length < 2) return null;
   let sum = 0, n = 0;
   for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) {
@@ -188,4 +191,12 @@ export function mergeHistory(prevHistory, rankings, weekStart, keep = 8) {
     map.set(week, Object.fromEntries(rankings.map((r) => [r.name, r.rank])));
   }
   return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-keep).map(([w, ranks]) => ({ week: w, ranks }));
+}
+
+// 저장된 보고서의 합의도를 지금 규칙(브랜드 표기 맞춤)으로 다시 계산합니다(API 재호출 없음).
+export function recomputeAgreement(report) {
+  for (const q of report.questions || []) q.agreement = agreementScore(q.models || []);
+  const scores = (report.questions || []).map((q) => q.agreement).filter((x) => x !== null);
+  report.agreement = scores.length ? { score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), questions: scores.length } : null;
+  return report;
 }

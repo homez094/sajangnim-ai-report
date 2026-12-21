@@ -1,6 +1,7 @@
 // 코드만 바뀌었을 때(push) GenRank API를 다시 부르지 않고, 지금 배포된 데이터를 그대로 받아 새 코드와 함께 다시 배포합니다.
 // 이렇게 하면 제출하는 커밋과 배포 화면이 항상 같은 버전이 되고, 일일 호출 한도도 쓰지 않습니다.
 import { mkdir, writeFile } from "node:fs/promises";
+import { recomputeAgreement } from "./normalize.mjs";
 
 const [OWNER, REPO] = String(process.env.GITHUB_REPOSITORY || "").split("/");
 const SITE_URL = process.env.SITE_URL || (OWNER && REPO ? `https://${OWNER}.github.io/${REPO}/` : null);
@@ -17,7 +18,8 @@ try {
   if (index?.meta?.sample) throw new Error("배포본이 예시 데이터입니다.");
   await mkdir(new URL("c/", OUT), { recursive: true });
   for (const c of index.categories || []) {
-    const rep = await get(`data/c/${encodeURIComponent(c.key)}.json`);
+    const rep = recomputeAgreement(await get(`data/c/${encodeURIComponent(c.key)}.json`));
+    c.agreement = rep.agreement?.score ?? null; // 계산 규칙이 바뀌면 분야 합의도도 다시 맞춤
     await writeFile(new URL(`c/${encodeURIComponent(c.key)}.json`, OUT), JSON.stringify(rep));
   }
   index.meta = { ...index.meta, commit: (process.env.GITHUB_SHA || "").slice(0, 7) || index.meta.commit || null, reused_at: new Date().toISOString() };

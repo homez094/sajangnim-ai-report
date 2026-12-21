@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   pickList, normalizeCategory, normalizeRankings, normalizeCitations,
-  modelLabel, normalizeQuestionResults, agreementScore, businessPriority, buildCategoryReport, mergeHistory,
+  modelLabel, normalizeQuestionResults, agreementScore, businessPriority, buildCategoryReport, mergeHistory, canonBrand, recomputeAgreement,
 } from "../scripts/normalize.mjs";
 
 test("pickList: 응답이 감싸여 있어도 목록을 찾는다", () => {
@@ -98,4 +98,19 @@ test("mergeHistory: 지난주 순위로 시작, 같은 주는 덮어쓰기, 최�
   let h = [];
   for (let i = 0; i < 12; i++) h = mergeHistory(h, [{ name: "A", rank: 1, prev: null }], `2026-0${1 + Math.floor(i / 4)}-${String(1 + (i % 4) * 7).padStart(2, "0")}`);
   assert.equal(h.length, 8);
+});
+
+test("canonBrand: 같은 브랜드의 한글·영문·제품군·지점 표기를 하나로", () => {
+  assert.equal(canonBrand("쿠쿠"), canonBrand("Cuckoo Electronics"));
+  assert.equal(canonBrand("삼성"), canonBrand("Samsung Electronics"));
+  assert.equal(canonBrand("LG전자"), canonBrand("LG 퓨리케어"));
+  assert.equal(canonBrand("YBM 어학원"), canonBrand("신촌YBM"));
+  assert.equal(canonBrand("코지마 (안마의자 브랜드)"), "코지마");
+  assert.notEqual(canonBrand("코웨이"), canonBrand("SK매직"));
+});
+
+test("agreementScore·recomputeAgreement: 표기만 다른 브랜드는 같은 추천으로 셈", () => {
+  assert.equal(agreementScore([{ brands: ["쿠쿠", "코웨이"] }, { brands: ["Cuckoo Electronics", "Coway"] }]), 100);
+  const rep = recomputeAgreement({ questions: [{ models: [{ brands: ["삼성"] }, { brands: ["Samsung Electronics"] }] }, { models: [{ brands: ["A"] }, { brands: ["B"] }] }] });
+  assert.deepEqual(rep.agreement, { score: 50, questions: 2 });
 });

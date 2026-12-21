@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>우리 브랜드 AI 성적표 — 이번 주 AI는 우리 분야에서 누구를 추천했을까?</title>
-  <meta name="description" content="ChatGPT·Gemini·Claude·네이버·구글 AI가 우리 분야에서 어떤 브랜드를 추천하는지, GenRank.com 데이터로 매주 보여 주는 작은 브랜드·앱·서비스 담당자용 주간 AI 성적표.">
+  <meta name="description" content="ChatGPT·Gemini·Claude·구글 AI가 우리 분야에서 어떤 브랜드를 추천하는지, GenRank.com 데이터로 매주 보여 주는 작은 브랜드·앱·서비스 담당자용 주간 AI 성적표.">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="style.css">
@@ -16,7 +16,7 @@
     <div class="wrap">
       <p class="eyebrow">작은 브랜드·앱·서비스 담당자를 위한 주간 AI 추천 진단</p>
       <h1>우리 브랜드 <span>AI 성적표</span></h1>
-      <p class="lead">손님은 이제 검색 대신 AI한테 물어보고 고릅니다.<br>이번 주 AI는 우리 분야에서 <b>어떤 브랜드를</b> 추천했을까요?</p>
+      <p class="lead">손님은 이제 검색 대신 AI한테 물어보고 고릅니다.<br>이번 주 ChatGPT·Gemini·Claude·구글 AI는 우리 분야에서 <b>어떤 브랜드를</b> 추천했을까요?</p>
       <div class="picker">
         <label for="cat-input" class="sr">분야 찾기</label>
         <input id="cat-input" list="cat-list" placeholder="우리 분야를 입력하세요 (예: 건강 및 피트니스 앱, 반려동물 용품, 뷰티)" autocomplete="off">
@@ -47,15 +47,18 @@
       <article class="card" id="card-find">
         <h3><span class="num">2</span> 우리 브랜드, AI 답변에 나왔을까?</h3>
         <div class="find-row">
-          <input id="find-input" placeholder="가게·브랜드 이름을 입력하세요" autocomplete="off">
+          <input id="find-input" list="brand-list" placeholder="브랜드·서비스 이름을 입력하세요 (영문·한글 모두 가능)" autocomplete="off">
+          <datalist id="brand-list"></datalist>
           <button type="button" id="find-btn">찾기</button>
         </div>
+        <p id="find-example" class="muted small find-example"></p>
         <div id="find-result" class="find-result" aria-live="polite"></div>
       </article>
 
       <article class="card" id="card-court">
         <h3><span class="num">3</span> AI 어전회의 — AI마다 답이 다릅니다</h3>
         <p class="hint">같은 질문에 AI 신하들이 각각 어떤 브랜드를 아뢰었는지 보세요.</p>
+        <p id="cat-agree" class="cat-agree"></p>
         <div class="agree">
           <div class="gauge"><div id="agree-bar"></div></div>
           <p id="agree-text"></p>
@@ -84,8 +87,8 @@
 
   <footer class="foot">
     <div class="wrap">
-      <p class="source">출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · <span id="f-week"></span> · <span id="f-method"></span></p>
-      <p class="muted small">순위는 AI 답변에 나온 빈도를 집계한 지수이며, GenRank.com이나 이 사이트가 특정 브랜드나 가게를 보증하거나 추천하는 것이 아닙니다. 데이터는 매주 한 번 새로 받습니다.</p>
+      <p class="source">출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · <span id="f-week"></span> · <a id="f-method-link" href="https://www.genrank.com/data/api" target="_blank" rel="noopener"><span id="f-method"></span></a></p>
+      <p class="muted small">순위는 AI 답변에 나온 빈도를 집계한 지수이며, GenRank.com이나 이 사이트가 특정 브랜드·서비스를 보증하거나 추천하는 것이 아닙니다. 데이터는 매주 한 번 새로 받습니다.</p>
       <p class="muted small">GenRank.com 개발·영상 공모전 2027 출품작 · <a id="repo-link" href="#" target="_blank" rel="noopener">GitHub ⭐</a></p>
     </div>
   </footer>

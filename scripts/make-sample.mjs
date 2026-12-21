@@ -7,7 +7,7 @@ import { normalizeQuestionResults, buildCategoryReport, mergeHistory } from "./n
 const OUT = new URL("../site/data/", import.meta.url);
 await mkdir(new URL("c/", OUT), { recursive: true });
 
-const MODELS = ["ChatGPT", "Gemini", "Claude", "구글 AI 개요", "구글 AI 모드", "네이버 AI"];
+const MODELS = ["ChatGPT", "Gemini", "Claude", "구글 AI 개요", "구글 AI 모드"];
 const cats = [
   { key: "sample-software-health", name: "건강 및 피트니스 앱 (예시)", q: ["가장 좋은 운동 앱은?", "다이어트에 좋은 식단 앱은?", "초보자용 홈트 앱 추천해 줘"], brands: ["예시핏", "가나다헬스", "하루운동", "모아트레이닝", "숨쉬기코치", "걸음모아", "식단노트", "홈트한판", "스트레칭랩", "잠깨움"] },
   { key: "sample-products-pets", name: "반려동물 용품 (예시)", q: ["강아지 사료 브랜드 추천해 줘", "고양이 모래 뭐가 좋아?", "반려동물 영양제 추천"], brands: ["예시펫", "냥냥키친", "멍멍밥상", "털복숭이랩", "포근모래", "산책한끼", "꼬리살랑", "펫튼튼", "앞발공방", "밥그릇연구소"] },
