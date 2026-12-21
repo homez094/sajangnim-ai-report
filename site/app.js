@@ -282,7 +282,7 @@ function renderTodo() {
     const unk = (current.citations?.domains || []).filter((d) => d.type === "other" && domainLabel(d) !== "GenRank").slice(0, 2);
     if (unk.length) todo.push(`AI가 가장 많이 인용한 출처는 유형이 분류되지 않은 사이트예요(${unk.map((d) => `<b>${esc(d.domain)}</b> ${esc(domainLabel(d))}`).join(", ")}). 직접 열어 보고 우리 브랜드가 어떻게 소개돼 있는지 확인하세요. <small>(인용 비중 ${pct(types[0].share)})</small>`);
   }
-  types.forEach((t, i) => { if (TYPE[t.type]?.act && todo.length < 2) todo.push(`인용 출처 중 '${TYPE[t.type].label}'이 ${ORDINAL[i] || `${i + 1}번째로 많아요`}. ${TYPE[t.type].act} <small>(인용 비중 ${pct(t.share)})</small>`); });
+  types.forEach((t, i) => { if (TYPE[t.type]?.act && todo.length < 2) todo.push(`인용 출처 중 '${TYPE[t.type].label}' 사이트가 ${ORDINAL[i] || `${i + 1}번째로 많아요`}. ${TYPE[t.type].act} <small>(인용 비중 ${pct(t.share)})</small>`); });
   const top = current.citations?.domains?.[0];
   if (top) todo.push(`이 분야에서 AI가 가장 많이 인용한 곳은 <b>${esc(top.domain)}</b>이에요. 그곳에서 우리 브랜드 정보가 정확한지 먼저 확인하세요.`);
   const ag = current.agreement?.score;
