@@ -56,6 +56,7 @@ export function normalizeRankings(raw) {
       score: r.score !== undefined ? Number(r.score) : null,
       name: nameOf(r.entity) || nameOf(r),
       id: r.entity?.id || r.entity_id || r.id || null,
+      slug: r.entity?.slug || r.entity_slug || r.slug || null, // GenRank.com 브랜드 페이지(/ko-kr/e/{slug}) 연결용
       week_start: r.week_start || null,
       methodology_version: r.methodology_version || null,
     };

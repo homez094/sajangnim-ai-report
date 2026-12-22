@@ -21,6 +21,19 @@
 | 4 | AI는 어디서 정보를 가져올까 — 출처 유형 비중(GenRank 분류, 미분류는 '기타'), 상위 사이트는 브랜드 공식·대리점, 비교·정보 사이트로 이름표 보정, 가장 많이 인용된 사이트(전체 답변 수가 응답에 있으면 답변 대비 인용 비율 = `responses / answers`, 없으면 인용된 답변 수) | `/categories/{key}/citations` |
 | 5 | 이번 주 브랜드 담당자 할 일 3가지 — 위 수치에서 규칙으로 계산한 제안(AI 생성 문장 아님) | 1·3·4의 집계 |
 
+| 6 | **이번 주 발견** — 순위표만 봐서는 모르는 것: ① GenRank Top 10 밖인데 AI 두 곳 이상이 상위 3에 꼽은 **숨은 후보**, ② Top 5인데 이번 질문 답변 상위 3에는 없는 **순위와 답변의 엇갈림**, ③ 한 AI만 아는 브랜드, ④ 가장 크게 움직인 브랜드 | 순위 × 질문별 AI 답변을 맞대어 계산 |
+| 7 | **할 일 체크리스트** — 할 일을 체크하면 브라우저에 저장, 다음 주 새 데이터가 오면 다시 확인. **분야별 RSS**(`c/{분야}/feed.xml`)로 매주 변화를 받아 볼 수 있음 | 1·3·4·6의 집계 |
+
+### 주소 구조 (검색·AI가 바로 읽는 정적 페이지)
+배포 때 `scripts/prerender.mjs`가 실제 데이터로 모든 페이지를 HTML로 미리 그립니다. 자바스크립트 없이도 내용이 그대로 보이고, 페이지마다 제목·설명·공유 그림(og:image)·canonical이 따로 있습니다.
+| 주소 | 내용 | GenRank 원본 연결 |
+|---|---|---|
+| `/c/{분야키}/` | 분야 성적표 한 장(Top 10·발견·어전회의·출처·체크리스트) | `genrank.com/ko-kr/c/{분야키}` |
+| `/q/{질문}/` | 질문 하나에 AI별 답변 비교 | `genrank.com/ko-kr/q/{질문}` |
+| `/b/{브랜드}/` | 브랜드 하나가 여러 분야에서 몇 위인지, 어느 AI가 꼽았는지 | `genrank.com/ko-kr/e/{브랜드}` |
+| `/c/` · `/b/` | 전체 분야·브랜드 목록 | — |
+| `/sitemap.xml` · `/robots.txt` · `/c/{분야키}/feed.xml` | 검색 등록·RSS | — |
+
 모든 화면에 **"출처: GenRank.com"**과 **데이터 기준 주차**를 표시하고, API가 주면 방법론 버전과 빌드 커밋도 표시합니다.
 
 ### 데이터 범위와 한계 (2026-12-20 첫 수집, 12-21 자동 수집)
@@ -29,7 +42,7 @@
 - 출처의 '기타(미분류)'는 GenRank가 유형을 분류하지 않은 사이트입니다(분야에 따라 비중이 큼).
 - 지난주 대비 변화는 GenRank의 지난주 순위(`previous_rank`)로 바로 보이고, 더 긴 순위 흐름은 매주 수집이 쌓이며 늘어납니다.
 - 화면의 "YYYY-MM-DD 주간"은 GenRank의 주 시작일입니다(수집일과 다를 수 있음).
-- 실제 데이터 화면은 배포 주소에서 확인하세요. 저장소에는 데이터를 넣지 않습니다(`npm run sample`은 지어낸 예시).
+- 배포 화면은 매주 GenRank API에서 받은 실제 데이터입니다. 저장소에는 데이터 파일을 넣지 않고(이용약관), 개발용 `npm run sample` 데이터는 배포되지 않도록 빌드에서 막습니다.
 
 ### GenRank.com 사이트와 무엇이 다른가
 - GenRank.com은 순위·답변·출처를 각각 보여 주고, 이 서비스는 이를 **한 분야 한 장**으로 묶어 "AI끼리 얼마나 다른가(합의도) → 어디가 기회인가(의견이 갈린 분야) → 이번 주 무엇을 하나"로 이어 줍니다.
@@ -38,8 +51,10 @@
 ```
 scripts/fetch-data.mjs   GenRank API → 화면용 요약 JSON (주 1회, GitHub Actions에서 실행)
 scripts/normalize.mjs    응답 정규화·합의도·출처 집계
-scripts/make-sample.mjs  화면 확인용 예시 데이터(지어낸 이름, 배포 금지)
-tests/                   데이터 정리 함수 자동 점검 13개(node --test, API 호출 없음)
+scripts/insights.mjs     '이번 주 발견'(숨은 후보·엇갈림·한 AI만 아는 브랜드)과 브랜드별 묶음, GenRank 원본 주소
+scripts/prerender.mjs    분야·질문·브랜드별 정적 HTML, sitemap, robots, RSS 생성(배포 때 실행)
+scripts/make-sample.mjs  개발용 데이터(지어낸 이름, 배포 금지)
+tests/                   자동 점검 18개(node --test, API 호출 없음)
 scripts/reuse-data.mjs   코드만 바뀌었을 때 배포된 데이터를 재사용(API 호출 0회, 합의도는 지금 규칙으로 재계산)
 site/canon.js            같은 브랜드 다른 표기 맞추기(화면·스크립트 공용)
 site/                    정적 웹(HTML·CSS·JS), data/ 의 JSON만 읽음
@@ -56,8 +71,9 @@ site/                    정적 웹(HTML·CSS·JS), data/ 의 JSON만 읽음
 
 ## 직접 실행
 ```bash
-# 1) 예시 데이터로 화면만 보기 (키 불필요, 화면에 '예시 데이터' 배너 표시)
-npm run sample && npm run serve    # http://localhost:8080
+# 1) 개발용 데이터로 화면만 보기 (키 불필요, 화면에 개발용 배너 표시)
+npm run sample && node scripts/prerender.mjs && npm run serve    # http://localhost:8080
+# (prerender는 site/index.html에 정적 내용을 넣으므로 확인 후 git checkout site/index.html)
 
 # 점검 (API 호출 없음)
 npm test

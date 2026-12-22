@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="sample-banner" class="sample-banner" hidden>예시 데이터로 보는 화면입니다 — 실제 GenRank 데이터가 아닙니다</div>
+  <div id="sample-banner" class="sample-banner" hidden></div>
 
   <header class="hero">
     <div class="wrap">
@@ -29,7 +29,7 @@
   </header>
 
   <main class="wrap" id="main">
-    <p id="loading" class="muted center">데이터를 불러오는 중…</p>
+    <p id="loading" class="muted center">분야를 고르면 이번 주 성적표가 열립니다. 분야별 전용 페이지는 위 버튼이나 아래 목록에서 바로 열 수 있어요.</p>
     <section id="report" hidden>
       <div class="report-head">
         <h2 id="r-title"></h2>
@@ -87,7 +87,7 @@
 
   <footer class="foot">
     <div class="wrap">
-      <p class="source">출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · <span id="f-week"></span> · <a id="f-method-link" href="https://www.genrank.com/data/api" target="_blank" rel="noopener"><span id="f-method"></span></a></p>
+      <p class="source">출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · <span id="f-week"></span> · <a href="c/">전체 분야</a> · <a href="b/">브랜드별 성적</a> · <a id="f-method-link" href="https://www.genrank.com/data/api" target="_blank" rel="noopener"><span id="f-method"></span></a></p>
       <p class="muted small">순위는 AI 답변에 나온 빈도를 집계한 지수이며, GenRank.com이나 이 사이트가 특정 브랜드·서비스를 보증하거나 추천하는 것이 아닙니다. 데이터는 매주 한 번 새로 받습니다.</p>
       <p class="muted small">GenRank.com 개발·영상 공모전 2027 출품작 · <a id="repo-link" href="#" target="_blank" rel="noopener">GitHub ⭐</a></p>
     </div>

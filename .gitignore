@@ -3,3 +3,9 @@ site/data/
 node_modules/
 .env
 *.log
+# 배포 때 실제 데이터로 미리 그리는 페이지(scripts/prerender.mjs가 만듦)
+site/c/
+site/b/
+site/q/
+site/sitemap.xml
+site/robots.txt

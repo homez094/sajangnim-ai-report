@@ -60,7 +60,7 @@ async function init() {
     $("#loading").textContent = "아직 이번 주 데이터가 없습니다. 잠시 후 다시 열어 주세요.";
     return;
   }
-  if (index.meta?.sample) $("#sample-banner").hidden = false;
+  if (index.meta?.sample) { $("#sample-banner").textContent = "로컬 확인용 예시 화면(npm run sample)"; $("#sample-banner").hidden = false; }
   $("#f-week").textContent = weekLabel(index.meta?.week_start);
   $("#f-method").textContent = [index.meta?.methodology_version ? `방법론 ${index.meta.methodology_version}` : "", index.meta?.commit ? `빌드 ${index.meta.commit}` : ""].filter(Boolean).join(" · ");
   renderSplit();
@@ -70,8 +70,9 @@ async function init() {
   const list = $("#cat-list");
   for (const c of index.categories) list.insertAdjacentHTML("beforeend", `<option value="${esc(c.name)}">`);
   const chips = $("#chips");
-  for (const c of index.categories) chips.insertAdjacentHTML("beforeend", `<button type="button" class="chip" data-key="${esc(c.key)}">${esc(c.name)}</button>`);
-  chips.addEventListener("click", (e) => { const k = e.target.closest(".chip")?.dataset.key; if (k) openCategory(k); });
+  // 미리 그린 링크(c/{key}/)가 있으면 그대로 두고, 클릭하면 이 화면 안에서 바로 엽니다(새 탭·공유는 전용 주소).
+  if (!chips.querySelector(".chip")) for (const c of index.categories) chips.insertAdjacentHTML("beforeend", `<a class="chip" href="c/${encodeURIComponent(c.key)}/" data-key="${esc(c.key)}">${esc(c.name)}</a>`);
+  chips.addEventListener("click", (e) => { const a = e.target.closest(".chip"); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault(); openCategory(a.dataset.key); });
   $("#cat-input").addEventListener("change", (e) => {
     const v = e.target.value.trim();
     const hit = index.categories.find((c) => c.name === v) || index.categories.find((c) => c.name.includes(v));
@@ -105,8 +106,8 @@ function renderSplit() {
   const box = $("#split");
   if (!rows.length) { box.hidden = true; return; }
   box.innerHTML = `<b>이번 주 AI 의견이 가장 갈린 분야</b> <small>(질문 3개 평균 합의도. 낮을수록 AI마다 답이 달라 순위가 유동적일 수 있는 분야)</small><br>` +
-    rows.map((c) => `<button type="button" class="link" data-key="${esc(c.key)}">${esc(c.name)} ${c.agreement}점</button>`).join(" · ");
-  box.addEventListener("click", (e) => { const k = e.target.closest(".link")?.dataset.key; if (k) openCategory(k); });
+    rows.map((c) => `<a class="link" href="c/${encodeURIComponent(c.key)}/" data-key="${esc(c.key)}">${esc(c.name)} ${c.agreement}점</a>`).join(" · ");
+  box.addEventListener("click", (e) => { const a = e.target.closest(".link"); if (!a?.dataset.key || e.metaKey || e.ctrlKey) return; e.preventDefault(); openCategory(a.dataset.key); });
 }
 
 let openSeq = 0;
@@ -133,7 +134,7 @@ async function openCategory(key) {
   $("#loading").hidden = true;
   $("#report").hidden = false;
   $("#r-title").textContent = `${current.name} — 이번 주 AI 성적표`;
-  $("#r-week").textContent = `${weekLabel(current.week_start || index.meta?.week_start)} · 출처: GenRank.com`;
+  $("#r-week").innerHTML = `${esc(weekLabel(current.week_start || index.meta?.week_start))} · 출처: <a href="https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}" rel="noopener">GenRank.com 원본 ↗</a> · <a href="c/${encodeURIComponent(key)}/">이 분야 전용 페이지(발견·체크리스트·RSS)</a>`;
   renderRank();
   $("#find-result").innerHTML = "";
   $("#find-input").value = "";
@@ -196,7 +197,7 @@ function renderRank() {
   $("#rank-list").innerHTML = current.rankings.map((r) => `
     <li>
       <span class="rk">${r.rank}</span>
-      <div><div class="nm">${esc(r.name)} ${sparkline(rankTrail(r.name))}${firstByCanon[canonBrand(r.name)] !== r ? `<span class="same">같은 브랜드로 보임: ${esc(firstByCanon[canonBrand(r.name)].name)} ${firstByCanon[canonBrand(r.name)].rank}위</span>` : ""}</div>${r.score !== null ? `<div class="bar"><i style="width:${Math.max(4, (r.score / max) * 100)}%"></i></div>` : ""}</div>
+      <div><div class="nm">${esc(r.name)} <a class="gr" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(r.slug || r.name)}" rel="noopener" title="GenRank.com 원본">GenRank ↗</a> ${sparkline(rankTrail(r.name))}${firstByCanon[canonBrand(r.name)] !== r ? `<span class="same">같은 브랜드로 보임: ${esc(firstByCanon[canonBrand(r.name)].name)} ${firstByCanon[canonBrand(r.name)].rank}위</span>` : ""}</div>${r.score !== null ? `<div class="bar"><i style="width:${Math.max(4, (r.score / max) * 100)}%"></i></div>` : ""}</div>
       ${changeBadge(r)}
     </li>`).join("");
 }
@@ -251,7 +252,7 @@ function setAgreement(score) {
 
 function renderCourt(i) {
   const q = current.questions[i];
-  $("#q-text").textContent = `“${q.text}”`;
+  $("#q-text").innerHTML = `“${esc(q.text)}” <small>${q.slug ? `<a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(q.slug)}" rel="noopener">GenRank 원본 답변 ↗</a> · <a href="q/${encodeURIComponent(q.slug)}/">이 질문만 보기</a>` : ""}</small>`;
   setAgreement(q.agreement);
   const count = {};
   for (const m of q.models) for (const k of new Set(m.brands.slice(0, 3).map(canonBrand))) count[k] = (count[k] || 0) + 1;
@@ -272,7 +273,7 @@ function renderSources() {
   $("#type-legend").innerHTML = types.map((t) => `<li><i style="background:${TYPE[t.type]?.color || "#999"}"></i>${esc(TYPE[t.type]?.label || t.type)} ${pct(t.share)}</li>`).join("")
     + (types.some((t) => t.type === "other") ? `<li class="muted small">기타(미분류) = GenRank가 유형을 분류하지 않은 사이트. 아래 목록에서는 브랜드 공식·대리점, 비교·정보 사이트로 나눠 보여 줘요.</li>` : "");
   $("#domain-list").innerHTML = (current.citations.domains || []).slice(0, 5).map((d) =>
-    `<li><b>${esc(d.domain)}</b> <small>${esc(domainLabel(d))}${d.share !== null && d.share !== undefined ? ` · 답변 ${pct(d.share)}에서 인용` : ` · AI 답변 ${d.responses}건에서 인용`}</small></li>`).join("");
+    `<li><a href="https://${esc(d.domain)}" rel="noopener nofollow"><b>${esc(d.domain)}</b></a> <small>${esc(domainLabel(d))}${d.share !== null && d.share !== undefined ? ` · 답변 ${pct(d.share)}에서 인용` : ` · AI 답변 ${d.responses}건에서 인용`}</small></li>`).join("");
 }
 
 function renderTodo() {
