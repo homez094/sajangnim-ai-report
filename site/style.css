@@ -130,3 +130,18 @@ th { font-size: 13px; color: var(--muted); }
 .grid-list li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
 .grid-list a { color: var(--ink); }
 .prerendered { margin: 10px auto 30px; }
+
+/* 내 브랜드로 이어서 하기 · 첫 화면 내 성적표 */
+.btn.sm{padding:6px 10px;font-size:.85rem}
+.btn.on{background:#1d1b19;color:#fff}
+.mine{margin:16px 0;line-height:1.7}
+.mine .btn{margin-left:6px}
+.ask-list{padding-left:1.2em;margin:12px 0}
+.ask-list li{margin-bottom:14px}
+.ask{margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.my-status{background:#fff7ed;border-radius:10px;padding:10px 12px}
+pre.draft{white-space:pre-wrap;font:inherit;font-size:.88rem;background:#faf7f2;border:1px solid #e9e3da;border-radius:10px;padding:12px}
+#mybrand .find-box{display:flex;gap:8px;margin:10px 0}
+#mybrand .find-box input{flex:1;min-width:0;padding:10px 12px;border:1px solid #d6d0c7;border-radius:10px;font:inherit}
+.todo-go{margin-top:10px}
+a.btn:not(.ghost),.mine a.btn{color:#fff}

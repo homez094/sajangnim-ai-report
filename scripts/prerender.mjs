@@ -59,7 +59,7 @@ ${body}
 <p class="muted small">순위는 AI 답변에 나온 빈도를 집계한 GenRank.com 지수이며, GenRank.com이나 이 사이트가 특정 브랜드를 보증·추천하는 것이 아닙니다. 데이터는 매주 월요일 GenRank.com API에서 새로 받습니다.</p>
 <p class="muted small">GenRank.com 개발·영상 공모전 2027 출품작 · <a href="${REPO_URL}" rel="noopener">GitHub</a></p>
 </div></footer>
-<script src="${up}todo.js" defer></script>
+<script src="${up}todo.js" type="module"></script>
 </body>
 </html>`;
 }
@@ -115,7 +115,7 @@ function categoryPage(rep, meta) {
 <p class="eyebrow">${esc(week)} 주간 · AI 합의도 ${rep.agreement?.score ?? "-"}점</p>
 <h1>${esc(rep.name)} <span>AI 성적표</span></h1>
 <p class="lead">이번 주 AI 추천 1~3위: <b>${esc(top)}</b></p>
-<p class="actions"><a class="btn" href="${grCategory(rep.key)}" rel="noopener">GenRank.com 원본 순위 ↗</a> <a class="btn ghost" href="feed.xml">매주 변화 RSS로 받기</a> <button class="btn ghost" type="button" data-copy="${esc(BASE + `c/${rep.key}/`)}">이 성적표 주소 복사</button></p>
+<p class="actions"><a class="btn" href="${grCategory(rep.key)}" rel="noopener">GenRank.com 원본 순위 ↗</a> <a class="btn ghost" href="weekly.ics" download>매주 월요일 알림(캘린더)</a> <a class="btn ghost" href="feed.xml">RSS</a> <button class="btn ghost" type="button" data-copy="${esc(BASE + `c/${rep.key}/`)}">이 성적표 주소 복사</button></p>
 </div></header>
 <main class="wrap">
 <article class="card"><h2 class="h3"><span class="num">1</span> 이번 주 AI 추천 Top 10</h2><p class="hint">GenRank.com이 여러 AI에 이 분야 질문을 던졌을 때 답변에 자주, 앞쪽에 나온 순서. 이름을 누르면 그 브랜드가 다른 분야에선 몇 위인지 볼 수 있어요.</p><ol class="rank-list">${ranks}</ol><p class="muted small">${hasPrev ? "오른쪽 표시 = GenRank 지난주 순위 대비 변화" : "지난주 대비 변화는 다음 주 수집부터 보여요"} · 측정 주 ${esc(week)} · 출처: GenRank.com</p></article>
@@ -123,7 +123,12 @@ function categoryPage(rep, meta) {
 <article class="card"><h2 class="h3"><span class="num">3</span> AI 어전회의 — 같은 질문, AI마다 다른 답</h2><p class="hint">굵은 주황 = 두 곳 이상의 AI가 함께 추천 · 만장일치 = 모든 AI가 상위 3위 안에 꼽음 (표기만 다른 같은 브랜드는 같은 것으로 셈). 분야 합의도 ${rep.agreement?.score ?? "-"}점.</p>${courts}</article>
 <article class="card"><h2 class="h3"><span class="num">4</span> AI는 어디서 정보를 가져올까</h2><p class="hint">이 분야 AI 답변이 인용한 사이트 유형 비중(GenRank 분류).</p>${sources}</article>
 <article class="card todo"><h2 class="h3"><span class="num">5</span> 이번 주 할 일 체크리스트</h2><p class="hint">체크하면 이 브라우저에 저장돼요. 다음 주 월요일 새 데이터가 나오면 다시 확인하세요.</p><ul class="checks" data-week="${esc(week)}" data-cat="${esc(rep.key)}">${todos.map((t) => `<li><label><input type="checkbox" data-id="${esc(t.id)}"> <span>${t.html}</span></label></li>`).join("")}</ul><p class="hint">위 데이터에서 규칙으로 계산한 제안이며, 순위 상승을 보장하지 않습니다.</p></article>
-</main>`;
+<article class="card" id="mybrand"><h2 class="h3"><span class="num">6</span> 내 브랜드로 이어서 하기</h2><p class="hint">우리 브랜드 이름을 넣으면 이 분야 순위와 AI 답변에서의 위치를 보여 주고, GenRank.com이 AI에 던진 질문을 ChatGPT·Claude·Perplexity에 바로 물어 결과를 기록할 수 있어요. 질문에 답하는 소개 글 뼈대도 만들어 드려요. 브랜드 이름은 이 브라우저에만 저장되고, 다음에 첫 화면에서 지난번과 비교해 보여 줘요.</p>
+<form class="find-box"><input name="brand" list="brands-${esc(rep.key)}" placeholder="우리 브랜드·서비스 이름 (예: ${esc(rep.rankings[3]?.name || rep.rankings[0]?.name || "")})" autocomplete="off"><datalist id="brands-${esc(rep.key)}">${rep.rankings.map((r) => `<option value="${esc(r.name)}">`).join("")}</datalist><button type="submit" class="btn">진단하기</button></form>
+<div class="my-out" aria-live="polite"></div>
+<noscript><p class="muted small">이 기능은 브라우저 스크립트가 필요해요. 위 1~5번 내용은 스크립트 없이도 모두 보입니다.</p></noscript></article>
+</main>
+<script type="application/json" id="cat-data">${JSON.stringify({ key: rep.key, name: rep.name, week, rankings: rep.rankings.map((r) => ({ name: r.name, rank: r.rank, prev: r.prev ?? null })), questions: (rep.questions || []).map((q) => ({ text: q.text, slug: q.slug, models: q.models.map((m) => ({ model: m.model, brands: m.brands.slice(0, 3) })) })), domains: (rep.citations?.domains || []).slice(0, 5).map((d) => d.domain) }).replace(/</g, "\\u003c")}</script>`;
   return page({
     path: `c/${rep.key}/`, depth: 2, week,
     title: `${rep.name} AI 추천 순위 ${week} — 1위 ${rep.rankings[0]?.name || ""} | 우리 브랜드 AI 성적표`,
@@ -180,6 +185,25 @@ function rss(rep, meta) {
 </channel></rss>`;
 }
 
+// 매주 월요일 10:30(한국 시간) 반복 일정: 새 주간 데이터가 나온 뒤 이 분야 성적표를 확인하도록 알림
+function ics(rep, meta, todos) {
+  const link = BASE + `c/${rep.key}/`;
+  const week = (rep.week_start || meta.week_start || "").replace(/-/g, "");
+  const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const start = nextMonday();
+  const fold = (t) => t.replace(/[\\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+  const desc = `${rep.name} 주간 AI 성적표 확인\n${link}\n\n이번 주(${rep.week_start || meta.week_start}) 할 일:\n${todos.map((t, i) => `${i + 1}. ${t.html.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" }[e]))}`).join("\n")}\n\n출처: GenRank.com`;
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//sajangnim-ai-report//KO", "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT", `UID:${rep.key}-weekly@sajangnim-ai-report`, `DTSTAMP:${now}`, `DTSTART;TZID=Asia/Seoul:${start}T103000`, `DTEND;TZID=Asia/Seoul:${start}T104000`,
+    "RRULE:FREQ=WEEKLY;BYDAY=MO", `SUMMARY:${fold(`${rep.name} AI 성적표 확인`)}`, `URL:${link}`, `DESCRIPTION:${fold(desc)}`,
+    "BEGIN:VALARM", "TRIGGER:-PT0M", "ACTION:DISPLAY", `DESCRIPTION:${fold(`${rep.name} AI 성적표 확인`)}`, "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+}
+function nextMonday() {
+  const d = new Date(Date.now() + 9 * 3600e3);
+  d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7));
+  return d.toISOString().slice(0, 10).replace(/-/g, "");
+}
+
 async function out(path, text) {
   const url = new URL(path, SITE);
   await mkdir(new URL(".", url), { recursive: true });
@@ -200,6 +224,7 @@ async function main() {
   for (const rep of reports) {
     await out(`c/${rep.key}/index.html`, categoryPage(rep, meta));
     await out(`c/${rep.key}/feed.xml`, rss(rep, meta));
+    await out(`c/${rep.key}/weekly.ics`, ics(rep, meta, todoItems(rep, findings(rep))));
     urls.push(`c/${rep.key}/`);
     for (const q of rep.questions || []) {
       if (!q.slug) continue;
@@ -222,7 +247,11 @@ async function main() {
   const split = reports.filter((r) => typeof r.agreement?.score === "number").sort((a, b) => a.agreement.score - b.agreement.score).slice(0, 3);
   const splitHtml = split.length ? `<b>이번 주 AI 의견이 가장 갈린 분야</b> <small>(${esc(meta.week_start)} 주간, 질문 3개 평균 합의도 — 낮을수록 AI마다 답이 달라 순위가 유동적)</small><br>${split.map((r) => `<a class="link" href="c/${encodeURIComponent(r.key)}/" data-key="${esc(r.key)}">${esc(r.name)} ${r.agreement.score}점</a>`).join(" · ")}` : "";
   const summary = `<section class="wrap prerendered" id="static-summary"><h2 class="h3">${esc(meta.week_start)} 주간 분야별 AI 추천 1위 <small class="muted">출처: GenRank.com</small></h2><ul class="grid-list">${reports.map((r) => `<li><a href="c/${encodeURIComponent(r.key)}/"><b>${esc(r.name)}</b></a> — 1위 ${esc(r.rankings[0]?.name || "-")}, 2위 ${esc(r.rankings[1]?.name || "-")}, 3위 ${esc(r.rankings[2]?.name || "-")} <small>· 합의도 ${r.agreement?.score ?? "-"}점</small></li>`).join("")}</ul></section>`;
+  const finds = reports.map((r) => ({ r, f: findings(r) })).filter((x) => x.f.hidden.length || x.f.moved);
+  const radar = `<section class="card prerendered find" id="static-finds"><h2 class="h3">${esc(meta.week_start)} 주간 발견 — 순위표만 봐서는 모르는 것</h2><p class="hint">GenRank 순위와 AI별 실제 답변을 맞대어 계산했어요. '숨은 후보'는 Top 10 밖인데 AI 두 곳 이상이 답변 상위 3위 안에 꼽은 브랜드입니다.</p><ul class="find-list">${finds.map(({ r, f }) => `<li><a href="c/${encodeURIComponent(r.key)}/"><b>${esc(r.name)}</b></a> — ${f.hidden.length ? `숨은 후보 ${f.hidden.slice(0, 3).map((h) => `<a href="b/${encodeURIComponent(h.slug)}/">${esc(h.name)}</a>`).join(", ")}` : ""}${f.hidden.length && f.moved ? " · " : ""}${f.moved ? `최대 변동 ${esc(f.moved.name)} ${f.moved.prev}→${f.moved.rank}위` : ""}</li>`).join("")}</ul></section>`;
   home = home
+    .replace(/<section class="card prerendered find"[\s\S]*?<\/section>\n?/, "")
+    .replace(/(<div id="mine" class="card mine" hidden><\/div>\n?)/, `$1    ${radar}\n`)
     .replace(/<div id="chips" class="chips">[\s\S]*?<\/div>/, `<div id="chips" class="chips">${chips}</div>`)
     .replace(/<p id="split" class="split">[\s\S]*?<\/p>/, `<p id="split" class="split">${splitHtml}</p>`)
     .replace(/<section class="wrap prerendered"[\s\S]*?<\/section>\n?/, "")

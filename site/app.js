@@ -45,21 +45,57 @@ const weekLabel = (w) => (w ? `${w} 주간 데이터` : "기준 주차 정보 �
 let index = null;
 let current = null;
 
-async function getJSON(path) {
-  const r = await fetch(path, { cache: "no-cache" });
-  if (!r.ok) throw new Error(`${path} ${r.status}`);
-  return r.json();
+// 느린 응답은 4초 뒤 안내, 15초가 지나면 멈추고 다시 시도 버튼을 보여 줍니다.
+async function getJSON(path, { onSlow } = {}) {
+  const ctrl = new AbortController();
+  const slow = setTimeout(() => onSlow?.(), 4000);
+  const stop = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(path, { cache: "no-cache", signal: ctrl.signal });
+    if (!r.ok) throw new Error(r.status === 404 ? "없음" : `서버 응답 ${r.status}`);
+    return await r.json();
+  } catch (e) {
+    throw new Error(e.name === "AbortError" ? "응답이 15초 넘게 없어요" : e.message === "없음" ? "이번 주 데이터 파일이 아직 없어요" : "네트워크 연결을 확인해 주세요");
+  } finally { clearTimeout(slow); clearTimeout(stop); }
+}
+const retryBtn = (fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost sm"; b.textContent = "다시 시도"; b.addEventListener("click", fn); return b; };
+
+// 첫 화면 '내 성적표' — 분야 페이지에서 저장한 내 브랜드를 이번 주 데이터와 비교
+async function renderMine() {
+  let mine = null;
+  try { mine = JSON.parse(localStorage.getItem("mine") || "null"); } catch {}
+  const box = $("#mine");
+  if (!box) return;
+  if (!mine?.key) {
+    box.hidden = false;
+    box.innerHTML = `<b>처음 오셨나요?</b> 아래에서 우리 분야를 열고 맨 아래 <b>‘내 브랜드로 이어서 하기’</b>에 브랜드 이름을 넣어 두면, 다음부터 이 자리에 지난번 대비 순위 변화가 바로 보여요.`;
+    return;
+  }
+  try {
+    const data = await getJSON(`data/c/${encodeURIComponent(mine.key)}.json`);
+    const k = canonBrand(mine.brand);
+    const r = (data.rankings || []).find((x) => canonBrand(x.name) === k);
+    const week = data.week_start || index?.meta?.week_start;
+    const was = mine.rank ? `${mine.rank}위` : "Top 10 밖";
+    const now = r ? `${r.rank}위` : "Top 10 밖";
+    const changed = week !== mine.week;
+    box.hidden = false;
+    box.innerHTML = `<b>내 성적표</b> · ${esc(mine.brand)} (${esc(data.name)}) — 이번 주 <b>${now}</b>${changed ? ` <small>· 지난번 확인(${esc(mine.week)} 주) ${was}</small>` : ` <small>· 다음 주 월요일 새 데이터에서 변화를 비교해 드려요</small>`} <a class="btn sm" href="c/${encodeURIComponent(mine.key)}/#mybrand">이번 주 할 일 이어서 하기</a>`;
+  } catch { box.hidden = true; }
 }
 
 async function init() {
   const repo = document.querySelector('meta[name="repo"]')?.content || guessRepo();
   if (repo) $("#repo-link").href = repo; else $("#repo-link").remove();
   try {
-    index = await getJSON("data/index.json");
-  } catch {
-    $("#loading").textContent = "아직 이번 주 데이터가 없습니다. 잠시 후 다시 열어 주세요.";
+    index = await getJSON("data/index.json", { onSlow: () => ($("#loading").textContent = "데이터 응답이 늦어요. 조금만 기다려 주세요…") });
+  } catch (e) {
+    $("#loading").textContent = `데이터를 불러오지 못했어요 (${e.message}). 아래 목록과 분야별 페이지는 그대로 볼 수 있어요. `;
+    $("#loading").append(retryBtn(() => location.reload()));
     return;
   }
+  if (!index.categories?.length) { $("#loading").textContent = "이번 주에 수집된 분야가 없어요. 다음 주 월요일 갱신 뒤 다시 열어 주세요."; return; }
+  renderMine();
   if (index.meta?.sample) { $("#sample-banner").textContent = "로컬 확인용 예시 화면(npm run sample)"; $("#sample-banner").hidden = false; }
   $("#f-week").textContent = weekLabel(index.meta?.week_start);
   $("#f-method").textContent = [index.meta?.methodology_version ? `방법론 ${index.meta.methodology_version}` : "", index.meta?.commit ? `빌드 ${index.meta.commit}` : ""].filter(Boolean).join(" · ");
@@ -117,9 +153,13 @@ async function openCategory(key) {
   $("#loading").textContent = "불러오는 중…";
   let data;
   try {
-    data = await getJSON(`data/c/${encodeURIComponent(key)}.json`);
-  } catch {
-    if (seq === openSeq) $("#loading").textContent = "이 분야 데이터를 불러오지 못했습니다.";
+    data = await getJSON(`data/c/${encodeURIComponent(key)}.json`, { onSlow: () => { if (seq === openSeq) $("#loading").textContent = "응답이 늦어요. 조금만 기다려 주세요…"; } });
+  } catch (e) {
+    if (seq === openSeq) { $("#loading").textContent = `이 분야 데이터를 불러오지 못했어요 (${e.message}). `; $("#loading").append(retryBtn(() => openCategory(key))); }
+    return;
+  }
+  if (!data?.rankings?.length && !data?.questions?.length) {
+    if (seq === openSeq) $("#loading").textContent = "이번 주 이 분야는 GenRank 결과가 비어 있어요. 다른 분야를 골라 보세요.";
     return;
   }
   if (seq !== openSeq) return; // 더 늦게 누른 분야가 있으면 무시
@@ -295,6 +335,9 @@ function renderTodo() {
   const newcomer = hasHistory && current.rankings.find((r) => r.prev === null || r.prev === undefined);
   if (newcomer) todo.push(`이번 주 새로 순위에 들어온 <b>${esc(newcomer.name)}</b>처럼 변화가 있는 분야예요. 다음 주 순위도 확인해 보세요.`);
   $("#todo-list").innerHTML = todo.slice(0, 3).map((t) => `<li>${t}</li>`).join("") || "<li>이번 주 제안할 내용이 없습니다.</li>";
+  const k = encodeURIComponent(current.key);
+  $("#todo-list").insertAdjacentHTML("afterend", `<p class="actions todo-go" id="todo-go"><a class="btn sm" href="c/${k}/#mybrand">내 브랜드로 이어서 하기 (AI에 바로 묻기·결과 기록·소개 글 뼈대)</a> <a class="btn ghost sm" href="c/${k}/weekly.ics" download>매주 월요일 알림</a></p>`);
+  document.querySelectorAll("#todo-go").forEach((el, i, all) => { if (i < all.length - 1) el.remove(); });
 }
 
 init();
