@@ -1,0 +1,94 @@
+// 'AI가 읽는 곳에 편지 한 통' — 받는 곳 고르기와 글 짓기(화면·미리 그리기 공용, 규칙으로만 만듦)
+
+// 사이트마다 할 수 있는 일이 다릅니다: 메일을 보낼 곳 / 직접 글을 올릴 곳 / 먼저 어떤 곳인지 확인할 곳
+const POST = ["blog.naver.com", "brunch.co.kr", "tistory.com", "youtube.com", "instagram.com", "facebook.com"];
+const TALK = ["kin.naver.com", "cafe.naver.com", "a-ha.io", "reddit.com", "clien.net", "dcinside.com", "linkareer.com"];
+const PLACE = ["map.naver.com", "place.naver.com", "play.google.com", "apps.apple.com"];
+const on = (host, list) => list.some((d) => host === d || host.endsWith(`.${d}`));
+
+export function kindOf(d) {
+  const host = String(d?.domain || "").toLowerCase();
+  if (on(host, PLACE)) return "place";
+  if (on(host, TALK)) return "talk";
+  if (on(host, POST)) return "post";
+  return { directory: "listing", media: "press", community: "talk", portal: "post", social: "post", shopping: "listing" }[d?.type] || "check";
+}
+
+export const KIND = {
+  listing: { label: "업체·서비스 정보 사이트", job: "등록·정보 수정 문의", mail: true },
+  press: { label: "언론·매거진", job: "자료 제보", mail: true },
+  post: { label: "글·영상을 직접 올리는 곳", job: "우리 채널에 올릴 글", mail: false },
+  talk: { label: "커뮤니티·질문답변", job: "밝히고 다는 답글", mail: false },
+  place: { label: "지도·앱 장터", job: "우리 등록 정보 고치기", mail: false },
+  own: { label: "다른 업체 홈페이지", job: "우리 홈페이지에 실을 답", mail: false },
+  check: { label: "아직 모르는 곳", job: "열어 보고 어떤 곳인지 고르기", mail: false },
+};
+
+// 받는 곳: 여러 AI가 함께 읽은 순서 → 여러 질문에 나온 순서. GenRank 자신은 뺍니다.
+export function addresses(rep, max = 5) {
+  return (rep?.citations?.domains || [])
+    .filter((d) => d.domain && !/(^|\.)genrank\.com$/.test(d.domain))
+    .map((d) => ({ ...d, kind: kindOf(d), cited: citedIn(rep, d.domain) }))
+    .sort((a, b) => (b.models || 0) - (a.models || 0) || (b.questions || 0) - (a.questions || 0) || b.responses - a.responses)
+    .slice(0, max);
+}
+
+// 저장된 대표 질문 답변 가운데 이 사이트를 실제로 인용한 질문과 AI
+export function citedIn(rep, domain) {
+  const out = [];
+  for (const q of rep?.questions || []) {
+    const by = (q.models || []).filter((m) => (m.sources || []).some((s) => s === domain || s === `m.${domain}`)).map((m) => m.model);
+    if (by.length) out.push({ slug: q.slug, text: q.text, by });
+  }
+  return out;
+}
+
+// 처음 보여 줄 받는 곳: 바로 쓸 수 있는 곳(확인이 필요 없는 곳) 가운데 여러 AI가 읽은 곳
+export const firstPick = (list) => list.find((a) => KIND[a.kind].mail) || list.find((a) => a.kind !== "check") || list[0] || null;
+
+export function reach(a) {
+  return `답변 ${a.responses}건`;
+}
+
+export function buildLetter({ kind, a, category, week, question, brand, fact, proof }) {
+  const B = brand?.trim() || "(브랜드 이름)";
+  const F = fact?.trim() || "(손님이 확인할 수 있는 사실 한 가지)";
+  const P = proof?.trim();
+  const why = `GenRank.com ${week} 주간 집계를 보니, 손님이 AI에게 ${category} 관련 질문을 했을 때 나온 답변 ${a.responses}건${a.models ? `(AI ${a.models}곳)` : ""}에 ${a.domain} 페이지가 출처로 쓰였습니다.`;
+  const facts = `알려 드리는 사실: ${F}${P ? `\n확인할 수 있는 곳: ${P}` : ""}`;
+  if (kind === "listing") return {
+    title: `[정보 확인 요청] ${B} / ${category}`,
+    body: `안녕하세요, ${a.domain} 담당자님.\n${B} 담당자입니다.\n\n${why} 그래서 저희 정보가 정확히 실려 있는지 확인하고 싶어 연락드립니다.\n\n${facts}\n\n두 가지를 여쭙니다.\n1. 저희 정보가 아직 없다면 등록하는 방법이 있을까요?\n2. 이미 있다면 위 내용과 다른 부분을 고칠 수 있을까요?\n\n유료 등록이라면 비용과 광고 표시 방식을 함께 알려 주시면 감사하겠습니다.\n\n${B} 드림`,
+  };
+  if (kind === "press") return {
+    title: `[자료 제보] ${B} / ${category}`,
+    body: `안녕하세요, ${a.domain} 편집 담당자님.\n${B} 담당자입니다.\n\n${why} 관련 글을 다시 다루실 때 참고하실 수 있도록 확인된 자료를 보냅니다.\n\n${facts}\n\n기사 게재를 조건으로 드리는 대가는 없습니다. 더 필요한 자료가 있으면 답장 주세요.\n\n${B} 드림`,
+  };
+  if (kind === "talk") return {
+    title: `“${question}”에 다는 답글`,
+    body: `안녕하세요, ${B} 담당자입니다. 저희 이야기라 먼저 밝히고 적습니다.\n\n${facts}\n\n다른 곳과 견줘 보실 때 이 부분을 같이 확인해 보시면 좋겠습니다. 궁금한 점은 답글로 남겨 주세요.`,
+  };
+  if (kind === "place") return {
+    title: `${B} 등록 정보에 넣을 소개`,
+    body: `${B}\n${category}\n\n“${question}”라고 묻는 분께\n${F}${P ? `\n\n자세한 내용: ${P}` : ""}\n\n올리기 전 확인: 이름 표기, 주소나 다운로드 링크, 가격, 운영 시간, 연락처`,
+  };
+  return {
+    title: `“${question}” ${B}의 답`,
+    body: `“${question}”\n${B}의 답은 이렇습니다.\n\n${F}${P ? `\n\n확인할 수 있는 곳: ${P}` : ""}\n\n이 글은 ${B}에서 직접 썼습니다.`,
+  };
+}
+
+// 이번 주 알게 된 것: 인용 건수 1위보다 더 여러 AI가 읽은 사이트
+export function quietReaders(reports) {
+  const rows = [];
+  let blogTop = 0;
+  for (const rep of reports) {
+    const ds = (rep.citations?.domains || []).filter((d) => !/(^|\.)genrank\.com$/.test(d.domain));
+    const top = ds.slice().sort((a, b) => b.responses - a.responses)[0];
+    if (!top) continue;
+    if (top.domain === "blog.naver.com") blogTop++;
+    for (const d of ds) if (d !== top && d.models && top.models && d.models > top.models) rows.push({ key: rep.key, category: rep.name, d, top });
+  }
+  rows.sort((a, b) => b.d.models - a.d.models || b.top.responses / b.d.responses - a.top.responses / a.d.responses);
+  return { rows, blogTop, total: reports.length };
+}

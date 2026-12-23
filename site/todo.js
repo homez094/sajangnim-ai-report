@@ -79,7 +79,7 @@ if (dataEl && box) {
       log[`${D.week}:${b.dataset.q}`] = b.dataset.v; save(`asklog:${D.key}`, log);
       for (const s of out.querySelectorAll(`[data-q="${b.dataset.q}"]`)) s.classList.toggle("on", s === b);
     });
-    // 첫 화면 '내 성적표'와 다음 방문 비교용 기록
+    // 다음 방문 비교용 기록
     save("mine", { key: D.key, name: D.name, brand, week: D.week, rank: ranked?.rank || null });
     const hist = load("mine:history", []).filter((h) => !(h.key === D.key && h.week === D.week && canonBrand(h.brand) === k));
     hist.push({ key: D.key, brand, week: D.week, rank: ranked?.rank || null });

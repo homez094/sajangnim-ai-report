@@ -1,7 +1,7 @@
 :root {
-  --ink: #1d1b19; --muted: #6f6a63; --line: #e9e3da; --bg: #faf7f2; --card: #ffffff;
-  --brand: #c2410c; --brand-2: #fbbf24; --up: #15803d; --down: #b91c1c; --new: #7c3aed;
-  --radius: 18px;
+  --ink: #14231c; --muted: #4d5f55; --line: #c3d1c8; --bg: #eef3ef; --card: #ffffff;
+  --brand: #17563a; --brand-2: #cfe3d6; --up: #15803d; --down: #b91c1c; --new: #b3261e;
+  --radius: 4px;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -197,3 +197,12 @@ a.btn:not(.ghost),.mine a.btn{color:#fff}
 a.gr { font-size: 12px; font-weight: 700; color: var(--muted); }
 .g-verdict span { display: block; color: var(--muted); font-size: 14px; }
 .game-on:not(.game-done) .after-game { filter: blur(7px); pointer-events: none; user-select: none; }
+
+/* 하위 페이지를 첫 화면(편지)과 같은 색으로 */
+.hero, .hero.sub { background: #dce6df; }
+.hero h1 span { background: none; color: var(--brand); }
+.todo { background: var(--ink); }
+.btn, .g-pick, .grid-list li { border-radius: 4px; }
+.game-card { box-shadow: none; }
+.my-status, pre.draft, .g-pick.right, .g-ai li.hit { background: #dce6df; }
+.gr { border-color: var(--line); border-radius: 4px; }
