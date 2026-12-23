@@ -6,6 +6,13 @@
 
 작은 브랜드·앱·서비스 담당자(1인 창업자 포함)가 **분야 하나만 고르면**, ChatGPT·Gemini·Claude·구글 AI(개요·모드)가 이번 주 그 분야에서 어떤 브랜드를 추천했는지, AI끼리 답이 얼마나 다른지, AI가 어디서 정보를 가져오는지, 그래서 **이번 주에 무엇을 하면 좋은지**를 한 화면으로 보여 주는 웹 서비스입니다. 데이터는 [GenRank.com](https://www.genrank.com/ko-kr) API를 씁니다.
 
+## 첫 화면: 주간 게임 「이번 주 AI는 누구를 1위로 꼽았을까?」
+- GenRank.com이 AI 5곳(ChatGPT·Gemini·Claude·구글 AI 개요·모드)에 실제로 던진 질문 하나를 보여 주고, **답을 보기 전에** 1위 브랜드를 예측하게 합니다. 보기는 그 질문에서 AI가 상위 3위 안에 꼽은 브랜드들입니다.
+- 고르면 정답(AI 1위를 가장 많이 받은 브랜드, 같은 수면 함께 정답)과 근거(AI별 1위)를 공개합니다. 근거와 GenRank 원본 답변 링크는 스크립트 없이도 HTML에 들어 있습니다.
+- 맞힌 기록·연속 적중·최고 연속·이번 주 적중은 이 브라우저(localStorage)에만 저장합니다.
+- 결과 공유(휴대폰 공유 시트 또는 문구·주소 복사)와 결과 카드 그림(1080×1350) 저장. 공유 주소는 질문별 페이지 `/q/{질문}/`이며, 그 페이지에서도 같은 게임을 하고 '다음 질문'으로 이어 갑니다(이번 주 전체 질문 수만큼 판).
+- 계산: `scripts/insights.mjs`의 `gameRound()`, 화면 동작: `site/game.js`.
+
 ## 왜 만들었나 (문제와 사용자)
 - **누가**: 마케팅 팀을 따로 둘 수 없는 작은 브랜드·앱·서비스의 담당자, 1인 창업자
 - **언제**: 매주 월요일 이번 주 홍보할 곳을 정하기 전 1분, 그리고 신제품 출시·캠페인 전에 경쟁 브랜드를 살필 때
@@ -52,11 +59,12 @@
 ```
 scripts/fetch-data.mjs   GenRank API → 화면용 요약 JSON (주 1회, GitHub Actions에서 실행)
 scripts/normalize.mjs    응답 정규화·합의도·출처 집계
-scripts/insights.mjs     '이번 주 발견'(숨은 후보·엇갈림·한 AI만 아는 브랜드)과 브랜드별 묶음, GenRank 원본 주소
+scripts/insights.mjs     주간 게임 한 판(gameRound), '이번 주 발견'(숨은 후보·엇갈림·한 AI만 아는 브랜드)과 브랜드별 묶음, GenRank 원본 주소
 scripts/prerender.mjs    분야·질문·브랜드별 정적 HTML, sitemap, robots, RSS 생성(배포 때 실행)
 scripts/make-sample.mjs  개발용 데이터(지어낸 이름, 배포 금지)
-tests/                   자동 점검 18개(node --test, API 호출 없음)
+tests/                   자동 점검 20개(node --test, API 호출 없음)
 scripts/reuse-data.mjs   코드만 바뀌었을 때 배포된 데이터를 재사용(API 호출 0회, 합의도는 지금 규칙으로 재계산)
+site/game.js             주간 게임(예측·공개·기록·공유 카드)
 site/canon.js            같은 브랜드 다른 표기 맞추기(화면·스크립트 공용)
 site/                    정적 웹(HTML·CSS·JS), data/ 의 JSON만 읽음
 .github/workflows/deploy.yml  매주 월 10:00(KST) 새로 수집 → 배포 / 코드 push 때는 배포된 데이터 재사용 → 배포 (커밋 = 배포 화면)

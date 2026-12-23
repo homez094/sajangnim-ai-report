@@ -80,3 +80,30 @@ export function brandIndex(reports) {
   }
   return map;
 }
+
+// 주간 게임 '이번 주 AI는 누구를 1위로 꼽았을까?' 한 판(질문 하나)을 만듭니다.
+// 정답 = AI 여러 곳 중 가장 많은 곳이 답변 1위로 꼽은 브랜드(같은 수면 함께 정답, 표기만 다른 같은 브랜드는 하나로 셈).
+// 보기 = 정답 + 그 질문에서 AI가 상위 3위 안에 꼽은 다른 브랜드(부족하면 분야 순위에서 채움), 가나다순으로 섞음.
+export function gameRound(q, rankings = [], n = 4) {
+  const models = (q?.models || []).filter((m) => m.brands?.length);
+  if (models.length < 3) return null;
+  const stat = new Map(); // canon -> { name, firsts, top3, by:[] }
+  for (const m of models) m.brands.slice(0, 3).forEach((b, i) => {
+    const k = canonBrand(b);
+    const cur = stat.get(k) || { name: b, firsts: 0, top3: 0, by: [] };
+    cur.top3++; if (i === 0) { cur.firsts++; cur.by.push(m.model); }
+    stat.set(k, cur);
+  });
+  const sorted = [...stat.entries()].sort((a, b) => b[1].firsts - a[1].firsts || b[1].top3 - a[1].top3);
+  const best = sorted[0][1].firsts;
+  const answer = sorted.filter(([, v]) => v.firsts === best).map(([k]) => k);
+  const pool = sorted.map(([k, v]) => ({ key: k, name: v.name }));
+  for (const r of rankings) { const k = canonBrand(r.name); if (!pool.some((p) => p.key === k)) pool.push({ key: k, name: r.name }); }
+  const choices = pool.slice(0, Math.max(n, answer.length)).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  return {
+    slug: q.slug, text: q.text, agreement: q.agreement ?? null,
+    choices: choices.map((c) => ({ key: c.key, name: c.name, slug: brandSlug(c.name) })),
+    answer, firsts: best, total: models.length,
+    picks: models.map((m) => ({ model: m.model, first: m.brands[0], key: canonBrand(m.brands[0]) })),
+  };
+}

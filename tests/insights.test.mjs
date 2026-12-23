@@ -41,3 +41,17 @@ test("GenRank.com 원본 주소", () => {
   assert.equal(grBrand({ name: "레고" }), "https://www.genrank.com/ko-kr/e/%EB%A0%88%EA%B3%A0");
   assert.equal(grBrand({ slug: "chatgpt-2", name: "ChatGPT" }), "https://www.genrank.com/ko-kr/e/chatgpt-2");
 });
+
+import { gameRound } from "../scripts/insights.mjs";
+test("주간 게임: AI 1위를 가장 많이 받은 브랜드가 정답, 보기는 4개", () => {
+  const g = gameRound(rep.questions[0], rep.rankings);
+  assert.equal(g.total, 3);
+  assert.equal(g.firsts, 3); // 코웨이·Coway는 같은 브랜드
+  assert.equal(g.answer.length, 1);
+  assert.equal(g.choices.length, 4);
+  assert.ok(g.choices.some((c) => g.answer.includes(c.key)));
+  assert.equal(g.picks[1].first, "Coway");
+});
+test("주간 게임: AI가 3곳 미만이면 판을 만들지 않음", () => {
+  assert.equal(gameRound({ models: [{ model: "A", brands: ["x"] }] }), null);
+});

@@ -5,7 +5,7 @@
 // 사용: node scripts/prerender.mjs   (GitHub Actions에서 데이터 단계 다음에 실행)
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { canonBrand } from "../site/canon.js";
-import { findings, brandIndex, brandSlug, grCategory, grQuestion, grBrand, GR } from "./insights.mjs";
+import { findings, brandIndex, brandSlug, grCategory, grQuestion, grBrand, GR, gameRound } from "./insights.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
 const [OWNER, REPO] = String(process.env.GITHUB_REPOSITORY || "homez094/sajangnim-ai-report").split("/");
@@ -60,6 +60,7 @@ ${body}
 <p class="muted small">GenRank.com 개발·영상 공모전 2027 출품작 · <a href="${REPO_URL}" rel="noopener">GitHub</a></p>
 </div></footer>
 <script src="${up}todo.js" type="module"></script>
+<script src="${up}game.js" type="module"></script>
 </body>
 </html>`;
 }
@@ -70,6 +71,24 @@ const changeBadge = (r, hasPrev) => {
   const d = r.prev - r.rank;
   return d > 0 ? `<span class="chg up">▲${d}</span>` : d < 0 ? `<span class="chg down">▼${-d}</span>` : `<span class="chg same">유지</span>`;
 };
+
+// 주간 게임 한 판: 스크립트 없이도 질문·보기·정답 근거(AI별 1위)가 HTML에 그대로 들어 있고, game.js가 예측→공개→기록·공유를 붙입니다.
+function gameHtml(g, rep, up, week, { next = null, rounds = 0, home = false } = {}) {
+  const names = g.choices.filter((c) => g.answer.includes(c.key)).map((c) => c.name);
+  return `<section class="game" id="game" data-id="${esc(`${week}|${g.slug}`)}" data-week="${esc(week)}" data-answer="${esc(g.answer.join("|"))}" data-rounds="${rounds}" data-q="${esc(g.text)}" data-cat="${esc(rep.name)}" data-share="${esc(BASE + `q/${encodeURIComponent(g.slug)}/`)}" data-answer-name="${esc(names.join(", "))}" data-firsts="${g.firsts}" data-total="${g.total}"${next ? ` data-next="${esc(next)}"` : ""}>
+<p class="g-meta"><span>${esc(rep.name)}</span><span>${esc(week)} 주간</span><span>GenRank.com이 AI ${g.total}곳에 던진 실제 질문</span></p>
+<${home ? "h2" : "h2"} class="g-q">“${esc(g.text)}”</${home ? "h2" : "h2"}>
+<p class="g-ask">AI ${g.total}곳 중 가장 많은 곳이 <b>1위</b>로 꼽은 브랜드는? 답을 보기 전에 골라 보세요.</p>
+<ol class="g-choices">${g.choices.map((c, i) => `<li><button type="button" class="g-pick" data-key="${esc(c.key)}" data-name="${esc(c.name)}"><span class="g-n">${"ABCDEF"[i] || i + 1}</span>${esc(c.name)}</button></li>`).join("")}</ol>
+<div class="g-result" aria-live="polite"></div>
+<details class="g-reveal"><summary>정답과 근거 보기</summary>
+<p class="g-ans">정답 <b>${names.map(esc).join(", ")}</b> — AI ${g.total}곳 중 ${g.firsts}곳이 답변 1위로 꼽았어요.</p>
+<ul class="g-ai">${g.picks.map((p) => `<li class="${g.answer.includes(p.key) ? "hit" : ""}"><span>${esc(p.model)}</span><b>${esc(p.first)}</b></li>`).join("")}</ul>
+<p class="small g-links"><a href="${grQuestion(g.slug)}" rel="noopener">GenRank.com 원본 답변 ↗</a> · <a href="${up}q/${encodeURIComponent(g.slug)}/">AI별 상위 3 비교</a> · <a href="${up}c/${encodeURIComponent(rep.key)}/">${esc(rep.name)} 성적표</a> · <a href="${grCategory(rep.key)}" rel="noopener">GenRank ${esc(rep.name)} 순위 ↗</a></p>
+</details>
+<div class="g-after" hidden></div>
+</section>`;
+}
 
 function findingsHtml(f, up, catName) {
   const items = [];
@@ -138,18 +157,19 @@ function categoryPage(rep, meta) {
   });
 }
 
-function questionPage(rep, q, meta) {
+function questionPage(rep, q, meta, next = null, rounds = 0) {
   const up = "../../";
+  const g = gameRound(q, rep.rankings);
   const week = q.week_start || rep.week_start || meta.week_start;
   const count = {};
   for (const m of q.models) for (const k of new Set(m.brands.slice(0, 3).map(canonBrand))) count[k] = (count[k] || 0) + 1;
   const tally = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const nameOfCanon = (k) => { for (const m of q.models) for (const b of m.brands) if (canonBrand(b) === k) return b; return k; };
   const body = `<header class="hero sub"><div class="wrap"><p class="eyebrow">${esc(rep.name)} · ${esc(week)} 주간</p><h1 class="qh">“${esc(q.text)}”</h1><p class="lead">AI ${q.models.length}곳의 답 · 합의도 <b>${q.agreement ?? "-"}점</b></p><p class="actions"><a class="btn" href="${grQuestion(q.slug)}" rel="noopener">GenRank.com 원본 답변 ↗</a> <a class="btn ghost" href="${up}c/${encodeURIComponent(rep.key)}/">${esc(rep.name)} 성적표로</a></p></div></header>
-<main class="wrap"><article class="card"><h2 class="h3">AI가 함께 꼽은 브랜드</h2><ol class="domain-list">${tally.map(([k, n]) => `<li><a href="${up}b/${encodeURIComponent(brandSlug(nameOfCanon(k)))}/">${esc(nameOfCanon(k))}</a> <small>AI ${n}곳이 상위 3위 안에</small></li>`).join("")}</ol></article>
-<article class="card"><h2 class="h3">AI별 답 (상위 3)</h2><div class="court">${q.models.map((m) => `<div class="minister"><div class="who">${esc(m.model)}</div><ol>${m.brands.slice(0, 3).map((b) => `<li class="${(count[canonBrand(b)] || 0) >= 2 ? "common" : ""}">${esc(b)}</li>`).join("")}</ol>${m.sources?.length ? `<p class="muted small">인용: ${m.sources.map(esc).join(", ")}</p>` : ""}</div>`).join("")}</div><p class="muted small">측정 주 ${esc(week)} · 출처: GenRank.com</p></article></main>`;
+<main class="wrap">${g ? `<div class="card game-card">${gameHtml(g, rep, up, week, { next, rounds })}</div>` : ""}<div class="after-game"><article class="card"><h2 class="h3">AI가 함께 꼽은 브랜드</h2><ol class="domain-list">${tally.map(([k, n]) => `<li><a href="${up}b/${encodeURIComponent(brandSlug(nameOfCanon(k)))}/">${esc(nameOfCanon(k))}</a> <small>AI ${n}곳이 상위 3위 안에</small></li>`).join("")}</ol></article>
+<article class="card"><h2 class="h3">AI별 답 (상위 3)</h2><div class="court">${q.models.map((m) => `<div class="minister"><div class="who">${esc(m.model)}</div><ol>${m.brands.slice(0, 3).map((b) => `<li class="${(count[canonBrand(b)] || 0) >= 2 ? "common" : ""}">${esc(b)}</li>`).join("")}</ol>${m.sources?.length ? `<p class="muted small">인용: ${m.sources.map(esc).join(", ")}</p>` : ""}</div>`).join("")}</div><p class="muted small">측정 주 ${esc(week)} · 출처: GenRank.com</p></article></div></main>`;
   return page({ path: `q/${q.slug}/`, depth: 2, week, body,
-    title: `“${q.text}” — AI ${q.models.length}곳의 답 비교 (${week}) | 우리 브랜드 AI 성적표`,
+    title: `“${q.text}” — AI ${q.models.length}곳은 누구를 1위로 꼽았을까? (${week}) | 우리 브랜드 AI 성적표`,
     desc: `${week} 주간 GenRank.com 데이터: “${q.text}”에 ${q.models.map((m) => m.model).join("·")}가 각각 추천한 브랜드와 합의도 ${q.agreement ?? "-"}점.` });
 }
 
@@ -221,6 +241,9 @@ async function main() {
   if (!reports.length) throw new Error("미리 그릴 분야가 없습니다.");
   const urls = [""];
 
+  const rounds = [];
+  for (const rep of reports) for (const q of rep.questions || []) { const g = q.slug && gameRound(q, rep.rankings); if (g) rounds.push({ rep, q, g }); }
+  const nextOf = (slug) => { const i = rounds.findIndex((r) => r.q.slug === slug); const n = rounds[(i + 1) % rounds.length]; return n && n.q.slug !== slug ? `q/${encodeURIComponent(n.q.slug)}/` : null; };
   for (const rep of reports) {
     await out(`c/${rep.key}/index.html`, categoryPage(rep, meta));
     await out(`c/${rep.key}/feed.xml`, rss(rep, meta));
@@ -228,7 +251,8 @@ async function main() {
     urls.push(`c/${rep.key}/`);
     for (const q of rep.questions || []) {
       if (!q.slug) continue;
-      await out(`q/${q.slug}/index.html`, questionPage(rep, q, meta));
+      const nx = nextOf(q.slug);
+      await out(`q/${q.slug}/index.html`, questionPage(rep, q, meta, nx ? `../../${nx}` : null, rounds.length));
       urls.push(`q/${q.slug}/`);
     }
   }
@@ -246,10 +270,17 @@ async function main() {
   const chips = reports.map((r) => `<a class="chip" href="c/${encodeURIComponent(r.key)}/" data-key="${esc(r.key)}">${esc(r.name)}</a>`).join("");
   const split = reports.filter((r) => typeof r.agreement?.score === "number").sort((a, b) => a.agreement.score - b.agreement.score).slice(0, 3);
   const splitHtml = split.length ? `<b>이번 주 AI 의견이 가장 갈린 분야</b> <small>(${esc(meta.week_start)} 주간, 질문 3개 평균 합의도 — 낮을수록 AI마다 답이 달라 순위가 유동적)</small><br>${split.map((r) => `<a class="link" href="c/${encodeURIComponent(r.key)}/" data-key="${esc(r.key)}">${esc(r.name)} ${r.agreement.score}점</a>`).join(" · ")}` : "";
-  const summary = `<section class="wrap prerendered" id="static-summary"><h2 class="h3">${esc(meta.week_start)} 주간 분야별 AI 추천 1위 <small class="muted">출처: GenRank.com</small></h2><ul class="grid-list">${reports.map((r) => `<li><a href="c/${encodeURIComponent(r.key)}/"><b>${esc(r.name)}</b></a> — 1위 ${esc(r.rankings[0]?.name || "-")}, 2위 ${esc(r.rankings[1]?.name || "-")}, 3위 ${esc(r.rankings[2]?.name || "-")} <small>· 합의도 ${r.agreement?.score ?? "-"}점</small></li>`).join("")}</ul></section>`;
+  const summary = `<section class="wrap prerendered" id="static-summary"><h2 class="h3">${esc(meta.week_start)} 주간 분야별 AI 추천 1위 <small class="muted">출처: GenRank.com</small></h2><ul class="grid-list">${reports.map((r) => `<li><a href="c/${encodeURIComponent(r.key)}/"><b>${esc(r.name)}</b></a> <a class="gr" href="${grCategory(r.key)}" rel="noopener">GenRank ↗</a><br>${r.rankings.slice(0, 3).map((x) => `${x.rank}위 <a href="${grBrand(x)}" rel="noopener">${esc(x.name)}</a>`).join(" · ")} <small>· 합의도 ${r.agreement?.score ?? "-"}점</small></li>`).join("")}</ul></section>`;
   const finds = reports.map((r) => ({ r, f: findings(r) })).filter((x) => x.f.hidden.length || x.f.moved);
-  const radar = `<section class="card prerendered find" id="static-finds"><h2 class="h3">${esc(meta.week_start)} 주간 발견 — 순위표만 봐서는 모르는 것</h2><p class="hint">GenRank 순위와 AI별 실제 답변을 맞대어 계산했어요. '숨은 후보'는 Top 10 밖인데 AI 두 곳 이상이 답변 상위 3위 안에 꼽은 브랜드입니다.</p><ul class="find-list">${finds.map(({ r, f }) => `<li><a href="c/${encodeURIComponent(r.key)}/"><b>${esc(r.name)}</b></a> — ${f.hidden.length ? `숨은 후보 ${f.hidden.slice(0, 3).map((h) => `<a href="b/${encodeURIComponent(h.slug)}/">${esc(h.name)}</a>`).join(", ")}` : ""}${f.hidden.length && f.moved ? " · " : ""}${f.moved ? `최대 변동 ${esc(f.moved.name)} ${f.moved.prev}→${f.moved.rank}위` : ""}</li>`).join("")}</ul></section>`;
+  const radar = `<section class="card prerendered find" id="static-finds"><h2 class="h3">${esc(meta.week_start)} 주간 발견 — 순위표만 봐서는 모르는 것</h2><p class="hint">GenRank 순위와 AI별 실제 답변을 맞대어 계산했어요. '숨은 후보'는 Top 10 밖인데 AI 두 곳 이상이 답변 상위 3위 안에 꼽은 브랜드입니다.</p><ul class="find-list">${finds.map(({ r, f }) => `<li><a href="c/${encodeURIComponent(r.key)}/"><b>${esc(r.name)}</b></a> <a class="gr" href="${grCategory(r.key)}" rel="noopener">GenRank ↗</a> — ${f.hidden.length ? `숨은 후보 ${f.hidden.slice(0, 3).map((h) => `<a href="b/${encodeURIComponent(h.slug)}/">${esc(h.name)}</a> <small>(${h.models.map(esc).join("·")} 상위 3 · <a href="${grBrand(h)}" rel="noopener">GenRank ↗</a>)</small>`).join(", ")}` : ""}${f.hidden.length && f.moved ? " · " : ""}${f.moved ? `최대 변동 ${esc(f.moved.name)} ${f.moved.prev}→${f.moved.rank}위` : ""}</li>`).join("")}</ul></section>`;
+  // 이번 주 대표 판: AI 의견이 갈렸지만 1위를 2곳 이상이 함께 꼽은 질문(너무 쉽지도, 운도 아닌 판) → 없으면 합의도가 가장 낮은 질문
+  const ranked = rounds.slice().sort((a, b) => (a.g.agreement ?? 101) - (b.g.agreement ?? 101));
+  const feat = ranked.find((r) => r.g.firsts >= 2 && r.g.firsts < r.g.total) || ranked[0];
+  const gameSec = feat ? gameHtml(feat.g, feat.rep, "", meta.week_start, { next: nextOf(feat.q.slug), rounds: rounds.length, home: true }) : `<section class="game" id="game"></section>`;
+  const more = rounds.length > 1 ? `<div id="g-more" class="g-more"><details><summary>다른 질문으로 한 판 더 <small>(이번 주 ${rounds.length}판)</small></summary><ul>${rounds.map((r) => `<li data-slug="${esc(r.q.slug)}"><a href="q/${encodeURIComponent(r.q.slug)}/#game"><small>${esc(r.rep.name)}</small> “${esc(r.q.text)}”</a></li>`).join("")}</ul></details></div>` : `<div id="g-more" class="g-more"></div>`;
   home = home
+    .replace(/<section class="game" id="game"[\s\S]*?<\/section>/, () => gameSec)
+    .replace(/<div id="g-more" class="g-more">[\s\S]*?<\/div>\n/, () => more + "\n")
     .replace(/<section class="card prerendered find"[\s\S]*?<\/section>\n?/, "")
     .replace(/(<div id="mine" class="card mine" hidden><\/div>\n?)/, `$1    ${radar}\n`)
     .replace(/<div id="chips" class="chips">[\s\S]*?<\/div>/, `<div id="chips" class="chips">${chips}</div>`)

@@ -145,3 +145,55 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size:.88rem;background:#faf7f2;
 #mybrand .find-box input{flex:1;min-width:0;padding:10px 12px;border:1px solid #d6d0c7;border-radius:10px;font:inherit}
 .todo-go{margin-top:10px}
 a.btn:not(.ghost),.mine a.btn{color:#fff}
+
+/* 주간 게임: 이번 주 AI는 누구를 1위로 꼽았을까? */
+.hero.play { background: var(--bg); padding: 28px 0 22px; }
+.hero.play h1 { font-size: clamp(30px, 7.4vw, 46px); line-height: 1.18; }
+.hero.play h1 span { background: none; color: var(--brand); }
+.hero.play .lead { font-size: 16px; margin: 10px 0 16px; color: #3f3a35; }
+.game-card { padding: 20px 18px; border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); margin: 0 0 18px; }
+.g-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.g-meta span:first-child { color: var(--brand); font-weight: 800; }
+.g-q { margin: 0 0 6px; font-size: clamp(21px, 5.4vw, 27px); line-height: 1.32; font-weight: 900; letter-spacing: -0.01em; }
+.g-ask { margin: 0 0 14px; font-size: 15px; color: #3f3a35; }
+.g-choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+@media (min-width: 560px) { .g-choices { grid-template-columns: 1fr 1fr; } }
+.g-pick { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; font-size: 17px; font-weight: 800; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 14px; cursor: pointer; transition: transform .08s; }
+.g-pick:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 2px 2px 0 var(--ink); }
+.g-pick:active:not(:disabled) { transform: none; box-shadow: none; }
+.g-n { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--ink); color: #fff; font-size: 14px; }
+.g-pick:disabled { cursor: default; opacity: .55; }
+.g-pick.right { opacity: 1; background: #fef3c7; }
+.g-pick.right .g-n { background: var(--brand); }
+.g-pick.mine.no { opacity: 1; border-style: dashed; color: var(--down); }
+.g-pick.mine::after { content: "내 예측"; margin-left: auto; font-size: 12px; font-weight: 700; }
+.g-result:empty { display: none; }
+.g-verdict { margin: 14px 0 6px; font-size: 15px; }
+.g-verdict b { font-size: 19px; margin-right: 6px; }
+.g-verdict.ok b { color: var(--up); } .g-verdict.no b { color: var(--down); }
+.g-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 0; padding: 0; font-size: 12px; color: var(--muted); }
+.g-stats span { border-top: 2px solid var(--ink); padding-top: 6px; }
+.g-stats b { display: block; font-size: 22px; color: var(--ink); line-height: 1.1; }
+.g-reveal { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.g-reveal summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--muted); }
+.game:not(.played) .g-reveal summary::after { content: " (예측 먼저 해 보세요)"; font-weight: 400; }
+.g-ans { margin: 10px 0 8px; }
+.g-ai { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.g-ai li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--bg); font-size: 14px; }
+.g-ai li span { color: var(--muted); }
+.g-ai li.hit { background: #fef3c7; }
+.g-links { margin: 10px 0 0; }
+.g-after { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.g-after .g-note { flex-basis: 100%; margin: 2px 0 0; }
+.g-more details { border-top: 1px solid var(--line); padding-top: 10px; }
+.g-more summary { cursor: pointer; font-weight: 800; }
+.g-more ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 2px; max-height: 340px; overflow: auto; }
+.g-more li a { display: block; padding: 8px 4px; border-bottom: 1px dashed var(--line); color: var(--ink); text-decoration: none; font-size: 14px; }
+.g-more li small { color: var(--brand); font-weight: 700; margin-right: 6px; }
+.g-more li.done-hit a::after { content: " · 적중"; color: var(--up); font-weight: 700; }
+.g-more li.done-miss a::after { content: " · 빗나감"; color: var(--down); font-weight: 700; }
+.pick-cat { padding-top: 22px; }
+.pick-cat .h3 { margin: 0 0 4px; }
+a.gr { font-size: 12px; font-weight: 700; color: var(--muted); }
+.g-verdict span { display: block; color: var(--muted); font-size: 14px; }
+.game-on:not(.game-done) .after-game { filter: blur(7px); pointer-events: none; user-select: none; }
