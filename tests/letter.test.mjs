@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addresses, buildLetter, firstPick, kindOf, quietReaders } from "../site/letter-core.js";
+import { addresses, buildLetter, firstPick, kindOf, quietReaders, whereText } from "../site/letter-core.js";
 
 const rep = { key: "services-education", name: "교육 서비스", week_start: "2026-12-20",
   citations: { domains: [
@@ -31,4 +31,16 @@ test("편지에 넣은 사실과 측정 근거가 그대로 들어감", () => {
 });
 test("건수 1위보다 더 여러 AI가 읽은 사이트를 찾음", () => {
   assert.deepEqual(quietReaders([rep]).rows.map((r) => r.d.domain), ["unknown.test", "class.test"]);
+});
+test("직접 열어 보고 분류한 사이트는 확인 없이 알맞은 글로, 하위 주소도 같게", () => {
+  assert.equal(kindOf({ domain: "rentre.kr", type: "other" }), "listing");
+  assert.equal(kindOf({ domain: "www.tourtoctoc.com", type: "other" }), "press");
+  assert.equal(kindOf({ domain: "magazine.fourpaws.co.kr", type: "other" }), "own");
+  assert.equal(kindOf({ domain: "notrentre.kr", type: "other" }), "check");
+  const r = { ...rep, citations: { domains: [{ domain: "rentre.kr", type: "other", responses: 5, questions: 3, models: 3 }] } };
+  assert.equal(addresses(r)[0].about, "가전 렌탈·인터넷 견적 비교 플랫폼");
+});
+test("다른 업체 홈페이지는 편지를 보내라고 하지 않고 우리 쪽에 올리라고 안내", () => {
+  assert.match(whereText("own"), /편지를 보내지 않습니다/);
+  assert.match(whereText("listing"), /문의·제보 메일/);
 });

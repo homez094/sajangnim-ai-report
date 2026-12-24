@@ -6,11 +6,43 @@ const TALK = ["kin.naver.com", "cafe.naver.com", "a-ha.io", "reddit.com", "clien
 const PLACE = ["map.naver.com", "place.naver.com", "play.google.com", "apps.apple.com"];
 const on = (host, list) => list.some((d) => host === d || host.endsWith(`.${d}`));
 
+// 유형 칸이 비어 있던 출처 사이트를 2026-12-24에 직접 열어 보고 분류했습니다. [할 일 유형, 어떤 곳인지]
+// 업체가 직접 운영하는 곳(own)은 그 업체에 편지를 보내는 대신, 같은 질문에 대한 우리 답을 우리 홈페이지에 싣도록 안내합니다.
+export const SEEN = {
+  "ajd.co.kr": ["listing", "인터넷·렌탈 가입 비교 사이트"],
+  "rentre.kr": ["listing", "가전 렌탈·인터넷 견적 비교 플랫폼"],
+  "nosearch.com": ["listing", "가전·생활용품 비교·추천 서비스"],
+  "petnight.co.kr": ["listing", "반려동물 장례식장 비용·후기 비교"],
+  "mamedene.com": ["listing", "헤어·네일 등 뷰티샵 찾기·예약"],
+  "web.getcha.kr": ["listing", "신차 리스·렌트 견적 비교"],
+  "getcha.kr": ["listing", "신차 리스·렌트 견적 비교"],
+  "tourtoctoc.com": ["press", "여행 전문 인터넷 매체"],
+  "richard100warp.co.kr": ["press", "생활·차량 정보를 쓰는 개인 정보 사이트"],
+  "coway-m.com": ["own", "렌탈 업체 공식 판매 사이트"],
+  "coway.com": ["own", "렌탈 업체 공식 사이트"],
+  "magazine.fourpaws.co.kr": ["own", "반려동물 장례 업체가 운영하는 안내 매거진"],
+  "wayopet.com": ["own", "펫시터 업체 공식 사이트"],
+  "betterliving.kr": ["own", "임대 주택 업체 공식 사이트"],
+  "houseman.co.kr": ["own", "건물관리 업체 공식 사이트"],
+  "amourconte.co.kr": ["own", "프러포즈·행사 연출 업체 공식 사이트"],
+  "f-mans.com": ["own", "꽃배달 업체 공식 쇼핑몰"],
+  "6meal.co.kr": ["own", "식단 도시락 업체 공식 쇼핑몰"],
+  "mcygclean.com": ["own", "이사·청소 업체 공식 사이트"],
+  "spacetime.kr": ["own", "셀프 스토리지 업체 공식 사이트"],
+  "extraspaceasia.com": ["own", "셀프 스토리지 업체 공식 사이트"],
+  "kcar.com": ["own", "중고차 업체 공식 사이트"],
+  "kfzautohaus.com": ["own", "수입차 정비소 공식 사이트"],
+  "carsuri.co.kr": ["own", "출장 정비 업체 공식 사이트"],
+};
+const seen = (host) => SEEN[Object.keys(SEEN).find((d) => host === d || host.endsWith(`.${d}`))];
+export const aboutOf = (domain) => seen(String(domain || "").toLowerCase())?.[1] || "";
+
 export function kindOf(d) {
   const host = String(d?.domain || "").toLowerCase();
   if (on(host, PLACE)) return "place";
   if (on(host, TALK)) return "talk";
   if (on(host, POST)) return "post";
+  if (seen(host)) return seen(host)[0];
   return { directory: "listing", media: "press", community: "talk", portal: "post", social: "post", shopping: "listing" }[d?.type] || "check";
 }
 
@@ -28,7 +60,7 @@ export const KIND = {
 export function addresses(rep, max = 5) {
   return (rep?.citations?.domains || [])
     .filter((d) => d.domain && !/(^|\.)genrank\.com$/.test(d.domain))
-    .map((d) => ({ ...d, kind: kindOf(d), cited: citedIn(rep, d.domain) }))
+    .map((d) => ({ ...d, kind: kindOf(d), about: aboutOf(d.domain), cited: citedIn(rep, d.domain) }))
     .sort((a, b) => (b.models || 0) - (a.models || 0) || (b.questions || 0) - (a.questions || 0) || b.responses - a.responses)
     .slice(0, max);
 }
@@ -45,6 +77,13 @@ export function citedIn(rep, domain) {
 
 // 처음 보여 줄 받는 곳: 바로 쓸 수 있는 곳(확인이 필요 없는 곳) 가운데 여러 AI가 읽은 곳
 export const firstPick = (list) => list.find((a) => KIND[a.kind].mail) || list.find((a) => a.kind !== "check") || list[0] || null;
+
+// 보내기 버튼 아래 안내: 유형마다 보내기 전에 확인할 것
+export function whereText(kind) {
+  if (KIND[kind]?.mail) return "받는 주소는 사이트 아래쪽의 문의·제보 메일을 확인해 넣어 주세요.";
+  if (kind === "own") return "다른 업체가 운영하는 곳이라 편지를 보내지 않습니다. AI가 이곳에서 읽은 질문에 우리 답을 써서 우리 홈페이지나 블로그에 올려 두세요.";
+  return "올리기 전에 그곳의 홍보 규칙을 확인하고, 브랜드에서 쓴 글이라는 점을 밝혀 주세요.";
+}
 
 export function reach(a) {
   return `답변 ${a.responses}건`;

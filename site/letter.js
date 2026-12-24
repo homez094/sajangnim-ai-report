@@ -1,5 +1,5 @@
 // 첫 화면: 분야 → 받는 곳 → 글 채우기 → 보내기 → 답장 챙기기. 입력과 기록은 이 브라우저에만 저장합니다.
-import { addresses, buildLetter, firstPick, KIND, reach } from "./letter-core.js";
+import { addresses, buildLetter, firstPick, KIND, reach, whereText } from "./letter-core.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -51,7 +51,7 @@ function renderAddresses() {
     const li = el("li"), lab = el("label"), r = el("input"), box = el("span");
     r.type = "radio"; r.name = "to"; r.value = x.domain; r.checked = x === a;
     r.onchange = () => { a = x; renderLetter(true); };
-    box.append(el("b", x.domain), el("small", `${KIND[x.kind].label} · ${reach(x)}`));
+    box.append(el("b", x.domain), el("small", `${x.about || KIND[x.kind].label} · ${reach(x)}`));
     lab.append(r, box, el("em", x.models ? `AI ${x.models}곳` : `${x.responses}건`)); li.append(lab); return li;
   }));
 }
@@ -64,7 +64,7 @@ function renderLetter(changed) {
   const q = a.cited[0] || rep.questions?.[0];
   letter = buildLetter({ kind, a, category: rep.name, week, question: q?.text || rep.name, brand: form.brand.value, fact: form.fact.value, proof: form.proof.value });
   const why = $("#why");
-  why.replaceChildren(a.cited[0] ? `이번 주 “${a.cited[0].text}”에 답할 때 ${a.cited[0].by.join(", ")}가 이곳을 출처로 썼습니다. ` : `이번 주 ${rep.name} 답변에서 출처로 쓰였습니다. `,
+  why.replaceChildren(a.about ? `${a.domain}: ${a.about}. ` : "", a.cited[0] ? `이번 주 “${a.cited[0].text}”에 답할 때 ${a.cited[0].by.join(", ")}가 이곳을 출처로 썼습니다. ` : `이번 주 ${rep.name} 답변에서 출처로 쓰였습니다. `,
     link(a.cited[0] ? "GenRank.com에서 답변 보기" : "GenRank.com에서 분야 보기", a.cited[0]?.slug ? `${GR}/q/${encodeURIComponent(a.cited[0].slug)}` : `${GR}/c/${encodeURIComponent(rep.key)}`));
   $("#ask-kind").hidden = a.kind !== "check";
   $("#visit").href = `https://${a.domain}`;
@@ -79,7 +79,7 @@ function renderLetter(changed) {
   $("#go").hidden = kind === "own";
   $("#go").href = KIND[kind].mail ? `mailto:?subject=${encodeURIComponent(letter.title)}&body=${encodeURIComponent(letter.body)}` : `https://${a.domain}`;
   $("#go").textContent = KIND[kind].mail ? "메일 앱에서 열기" : `${a.domain} 열기`;
-  $("#where").textContent = KIND[kind].mail ? "받는 주소는 사이트 아래쪽의 문의·제보 메일을 확인해 넣어 주세요." : "올리기 전에 그곳의 홍보 규칙을 확인하고, 브랜드에서 쓴 글이라는 점을 밝혀 주세요.";
+  $("#where").textContent = whereText(kind);
   if (changed) { const s = $("#sheet"); s.classList.remove("changed"); void s.offsetWidth; s.classList.add("changed"); }
 }
 

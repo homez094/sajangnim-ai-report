@@ -5,7 +5,7 @@
 // 사용: node scripts/prerender.mjs   (GitHub Actions에서 데이터 단계 다음에 실행)
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { canonBrand } from "../site/canon.js";
-import { addresses, buildLetter, firstPick, KIND, quietReaders, reach } from "../site/letter-core.js";
+import { addresses, buildLetter, firstPick, KIND, quietReaders, reach, whereText } from "../site/letter-core.js";
 import { findings, brandIndex, brandSlug, grCategory, grQuestion, grBrand, GR, gameRound } from "./insights.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
@@ -252,12 +252,12 @@ async function homePage(reports, meta, rounds) {
 <p class="status" id="status" role="status"></p>
 <div id="work">
 <fieldset><legend>받는 곳: AI가 이번 주 출처로 쓴 사이트</legend>
-<ol class="to" id="to">${list.map((x) => `<li><label><input type="radio" name="to" value="${esc(x.domain)}"${x === a ? " checked" : ""}><span><b>${esc(x.domain)}</b><small>${esc(KIND[x.kind].label)} · ${esc(reach(x))}</small></span><em>${x.models ? `AI ${x.models}곳` : `${x.responses}건`}</em></label></li>`).join("")}</ol></fieldset>
-<p class="why" id="why">${a.cited[0] ? `이번 주 “${esc(a.cited[0].text)}”에 답할 때 ${esc(a.cited[0].by.join(", "))}가 이곳을 출처로 썼습니다. <a href="${grQuestion(a.cited[0].slug)}" rel="noopener">GenRank.com에서 답변 보기</a>` : `이번 주 ${esc(rep.name)} 답변에서 출처로 쓰였습니다. <a href="${grCategory(rep.key)}" rel="noopener">GenRank.com에서 분야 보기</a>`}</p>
+<ol class="to" id="to">${list.map((x) => `<li><label><input type="radio" name="to" value="${esc(x.domain)}"${x === a ? " checked" : ""}><span><b>${esc(x.domain)}</b><small>${esc(x.about || KIND[x.kind].label)} · ${esc(reach(x))}</small></span><em>${x.models ? `AI ${x.models}곳` : `${x.responses}건`}</em></label></li>`).join("")}</ol></fieldset>
+<p class="why" id="why">${a.about ? `${esc(a.domain)}: ${esc(a.about)}. ` : ""}${a.cited[0] ? `이번 주 “${esc(a.cited[0].text)}”에 답할 때 ${esc(a.cited[0].by.join(", "))}가 이곳을 출처로 썼습니다. <a href="${grQuestion(a.cited[0].slug)}" rel="noopener">GenRank.com에서 답변 보기</a>` : `이번 주 ${esc(rep.name)} 답변에서 출처로 쓰였습니다. <a href="${grCategory(rep.key)}" rel="noopener">GenRank.com에서 분야 보기</a>`}</p>
 <div class="ask-kind" id="ask-kind"${kind === "check" ? "" : " hidden"}><p><a id="visit" href="https://${esc(a.domain)}" target="_blank" rel="noopener nofollow">사이트를 열어 보고</a> 어떤 곳인지 골라 주세요. 곳에 따라 쓸 글이 달라집니다.</p><button type="button" data-kind="listing">비교·정보 사이트</button><button type="button" data-kind="press">언론·매거진</button><button type="button" data-kind="own">다른 업체 홈페이지</button></div>
 <div class="fill"><div><label for="f-brand">우리 브랜드 이름</label><input id="f-brand" maxlength="40" autocomplete="organization"></div><div><label for="f-fact">손님이 확인할 수 있는 사실 한 가지</label><input id="f-fact" maxlength="160"><small>가격, 지역, 운영 시간, 인증처럼 숫자나 이름이 있는 사실이 좋습니다.</small></div><div><label for="f-proof">확인할 수 있는 주소 (선택)</label><input id="f-proof" type="url" inputmode="url" maxlength="200" placeholder="https://"></div></div>
 <article class="sheet" id="sheet" aria-label="완성되는 편지"${kind === "check" ? " hidden" : ""}><div class="addr"><p><span id="job">${esc(KIND[kind].job)}</span><strong id="domain">${esc(a.domain)}</strong></p><div class="mark" id="mark"><b>${a.models ? `AI ${a.models}곳` : `${a.responses}건`}</b>이번 주 읽음</div></div><p class="subject" id="subject">${esc(letter.title)}</p><p class="body" id="body">${esc(letter.body)}</p></article>
-<div id="send"${kind === "check" ? " hidden" : ""}><div class="send"><button type="button" class="main" id="copy">편지 복사</button><a class="button" id="go" href="https://${esc(a.domain)}" target="_blank" rel="noopener nofollow">${KIND[kind].mail ? "메일 앱에서 열기" : `${esc(a.domain)} 열기`}</a><button type="button" id="done">보냈어요</button></div><p class="status" id="note" role="status"></p><p class="why" id="where">${KIND[kind].mail ? "받는 주소는 사이트 아래쪽의 문의·제보 메일을 확인해 넣어 주세요." : "올리기 전에 그곳의 홍보 규칙을 확인하고, 브랜드에서 쓴 글이라는 점을 밝혀 주세요."}</p></div>
+<div id="send"${kind === "check" ? " hidden" : ""}><div class="send"><button type="button" class="main" id="copy">편지 복사</button><a class="button" id="go" href="https://${esc(a.domain)}" target="_blank" rel="noopener nofollow"${kind === "own" ? " hidden" : ""}>${KIND[kind].mail ? "메일 앱에서 열기" : `${esc(a.domain)} 열기`}</a><button type="button" id="done">보냈어요</button></div><p class="status" id="note" role="status"></p><p class="why" id="where">${esc(whereText(kind))}</p></div>
 </div>
 <noscript><p>글 채우기와 기록은 브라우저 스크립트가 필요합니다. 받는 곳과 편지 틀은 그대로 읽을 수 있습니다.</p></noscript>
 </section>
