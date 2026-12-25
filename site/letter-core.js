@@ -85,6 +85,14 @@ export function whereText(kind) {
   return "올리기 전에 그곳의 홍보 규칙을 확인하고, 브랜드에서 쓴 글이라는 점을 밝혀 주세요.";
 }
 
+// 받는 곳마다 붙는 근거: 이 사이트를 출처로 쓴 GenRank.com 질문(없으면 분야) 원본
+const GRK = "https://www.genrank.com/ko-kr";
+export function evidence(rep, a) {
+  const q = a?.cited?.[0];
+  if (q?.slug) return { text: `“${q.text}” 답변 근거`, href: `${GRK}/q/${encodeURIComponent(q.slug)}`, label: `${a.domain}을 출처로 쓴 GenRank.com 답변: ${q.text}` };
+  return { text: `${rep?.name || "분야"} 출처 근거`, href: `${GRK}/c/${encodeURIComponent(rep?.key || "")}`, label: `${a?.domain}이 나온 GenRank.com ${rep?.name || ""} 분야` };
+}
+
 export function reach(a) {
   return `답변 ${a.responses}건`;
 }

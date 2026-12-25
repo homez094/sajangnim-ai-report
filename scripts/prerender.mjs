@@ -5,7 +5,7 @@
 // 사용: node scripts/prerender.mjs   (GitHub Actions에서 데이터 단계 다음에 실행)
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { canonBrand } from "../site/canon.js";
-import { addresses, buildLetter, firstPick, KIND, quietReaders, reach, whereText } from "../site/letter-core.js";
+import { addresses, buildLetter, evidence, firstPick, KIND, quietReaders, reach, whereText } from "../site/letter-core.js";
 import { findings, brandIndex, brandSlug, grCategory, grQuestion, grBrand, GR, gameRound } from "./insights.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
@@ -252,7 +252,7 @@ async function homePage(reports, meta, rounds) {
 <p class="status" id="status" role="status"></p>
 <div id="work">
 <fieldset><legend>받는 곳: AI가 이번 주 출처로 쓴 사이트</legend>
-<ol class="to" id="to">${list.map((x) => `<li><label><input type="radio" name="to" value="${esc(x.domain)}"${x === a ? " checked" : ""}><span><b>${esc(x.domain)}</b><small>${esc(x.about || KIND[x.kind].label)} · ${esc(reach(x))}</small></span><em>${x.models ? `AI ${x.models}곳` : `${x.responses}건`}</em></label></li>`).join("")}</ol></fieldset>
+<ol class="to" id="to">${list.map((x) => `<li><label><input type="radio" name="to" value="${esc(x.domain)}"${x === a ? " checked" : ""}><span><b>${esc(x.domain)}</b><small>${esc(x.about || KIND[x.kind].label)} · ${esc(reach(x))}</small></span><em>${x.models ? `AI ${x.models}곳` : `${x.responses}건`}</em></label>${((e) => `<a class="src" href="${esc(e.href)}" rel="noopener" aria-label="${esc(e.label)}">${esc(e.text)} ↗</a>`)(evidence(rep, x))}</li>`).join("")}</ol></fieldset>
 <p class="why" id="why">${a.about ? `${esc(a.domain)}: ${esc(a.about)}. ` : ""}${a.cited[0] ? `이번 주 “${esc(a.cited[0].text)}”에 답할 때 ${esc(a.cited[0].by.join(", "))}가 이곳을 출처로 썼습니다. <a href="${grQuestion(a.cited[0].slug)}" rel="noopener">GenRank.com에서 답변 보기</a>` : `이번 주 ${esc(rep.name)} 답변에서 출처로 쓰였습니다. <a href="${grCategory(rep.key)}" rel="noopener">GenRank.com에서 분야 보기</a>`}</p>
 <div class="ask-kind" id="ask-kind"${kind === "check" ? "" : " hidden"}><p><a id="visit" href="https://${esc(a.domain)}" target="_blank" rel="noopener nofollow">사이트를 열어 보고</a> 어떤 곳인지 골라 주세요. 곳에 따라 쓸 글이 달라집니다.</p><button type="button" data-kind="listing">비교·정보 사이트</button><button type="button" data-kind="press">언론·매거진</button><button type="button" data-kind="own">다른 업체 홈페이지</button></div>
 <div class="fill"><div><label for="f-brand">우리 브랜드 이름</label><input id="f-brand" maxlength="40" autocomplete="organization"></div><div><label for="f-fact">손님이 확인할 수 있는 사실 한 가지</label><input id="f-fact" maxlength="160"><small>가격, 지역, 운영 시간, 인증처럼 숫자나 이름이 있는 사실이 좋습니다.</small></div><div><label for="f-proof">확인할 수 있는 주소 (선택)</label><input id="f-proof" type="url" inputmode="url" maxlength="200" placeholder="https://"></div></div>

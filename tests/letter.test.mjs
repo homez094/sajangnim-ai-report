@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addresses, buildLetter, firstPick, kindOf, quietReaders, whereText } from "../site/letter-core.js";
+import { addresses, buildLetter, evidence, firstPick, kindOf, quietReaders, whereText } from "../site/letter-core.js";
 
 const rep = { key: "services-education", name: "교육 서비스", week_start: "2026-12-20",
   citations: { domains: [
@@ -43,4 +43,11 @@ test("직접 열어 보고 분류한 사이트는 확인 없이 알맞은 글로
 test("다른 업체 홈페이지는 편지를 보내라고 하지 않고 우리 쪽에 올리라고 안내", () => {
   assert.match(whereText("own"), /편지를 보내지 않습니다/);
   assert.match(whereText("listing"), /문의·제보 메일/);
+});
+
+test("받는 곳마다 그 사이트를 출처로 쓴 GenRank.com 질문 원본, 없으면 분야 원본", () => {
+  const [unknown, cls] = addresses(rep);
+  assert.equal(evidence(rep, cls).href, "https://www.genrank.com/ko-kr/q/q1");
+  assert.ok(evidence(rep, cls).text.includes("학원 추천해 줘"));
+  assert.equal(evidence(rep, unknown).href, "https://www.genrank.com/ko-kr/c/services-education");
 });

@@ -1,5 +1,5 @@
 // 첫 화면: 분야 → 받는 곳 → 글 채우기 → 보내기 → 답장 챙기기. 입력과 기록은 이 브라우저에만 저장합니다.
-import { addresses, buildLetter, firstPick, KIND, reach, whereText } from "./letter-core.js";
+import { addresses, buildLetter, evidence, firstPick, KIND, reach, whereText } from "./letter-core.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -52,7 +52,9 @@ function renderAddresses() {
     r.type = "radio"; r.name = "to"; r.value = x.domain; r.checked = x === a;
     r.onchange = () => { a = x; renderLetter(true); };
     box.append(el("b", x.domain), el("small", `${x.about || KIND[x.kind].label} · ${reach(x)}`));
-    lab.append(r, box, el("em", x.models ? `AI ${x.models}곳` : `${x.responses}건`)); li.append(lab); return li;
+    lab.append(r, box, el("em", x.models ? `AI ${x.models}곳` : `${x.responses}건`));
+    const e = evidence(rep, x), src = link(`${e.text} ↗`, e.href); src.className = "src"; src.setAttribute("aria-label", e.label);
+    li.append(lab, src); return li;
   }));
 }
 
