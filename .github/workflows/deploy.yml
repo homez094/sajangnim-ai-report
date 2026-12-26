@@ -31,12 +31,19 @@ jobs:
         if: github.event_name == 'push'
         run: node scripts/reuse-data.mjs
       - name: GenRank API에서 이번 주 데이터 받기
+        id: fetch
         if: github.event_name != 'push'
+        continue-on-error: true
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
           CATEGORY_KEYS: ${{ vars.CATEGORY_KEYS }}
           MAX_CATEGORIES: ${{ vars.MAX_CATEGORIES }}
         run: node scripts/fetch-data.mjs
+      - name: 이번 주 자료를 못 받으면 배포된 지난 자료를 다시 쓰고 첫 화면에 알림
+        if: github.event_name != 'push' && steps.fetch.outcome == 'failure'
+        env:
+          STALE_REASON: GenRank API 수집 실패
+        run: node scripts/reuse-data.mjs
       - name: 예시 데이터가 배포되지 않는지 확인
         run: node -e "const m=require('./site/data/index.json').meta; if(m.sample){console.error('예시 데이터는 배포하지 않습니다'); process.exit(1)}"
       - name: 실제 데이터로 모든 페이지 미리 그리기 (분야·질문·브랜드별 주소, sitemap, RSS)

@@ -51,3 +51,14 @@ test("받는 곳마다 그 사이트를 출처로 쓴 GenRank.com 질문 원본,
   assert.ok(evidence(rep, cls).text.includes("학원 추천해 줘"));
   assert.equal(evidence(rep, unknown).href, "https://www.genrank.com/ko-kr/c/services-education");
 });
+
+test("수집 실패나 오래된 자료는 첫 화면에 알리고, 제때 받은 자료는 조용히", async () => {
+  const { freshNote, doneLabel } = await import("../site/letter-core.js");
+  assert.equal(freshNote({ week: "2026-12-20", today: "2026-12-26" }), "");
+  assert.equal(freshNote({ week: "2026-12-20", today: "2027-01-03" }), "");
+  assert.match(freshNote({ week: "2026-12-20", today: "2027-01-04" }), /15일이 지났습니다/);
+  assert.match(freshNote({ week: "2026-12-20", stale: true, today: "2026-12-28" }), /이번 주 자료를 받지 못해 2026-12-20 주간/);
+  assert.equal(freshNote({ week: "", today: "2026-12-26" }), "");
+  assert.equal(doneLabel("own"), "올렸어요");
+  assert.equal(doneLabel("listing"), "보냈어요");
+});

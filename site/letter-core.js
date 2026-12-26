@@ -56,6 +56,19 @@ export const KIND = {
   check: { label: "아직 모르는 곳", job: "열어 보고 어떤 곳인지 고르기", mail: false },
 };
 
+// 자료가 제때 바뀌지 않았을 때 첫 화면 맨 위에 띄우는 안내. 제때 받은 자료면 빈 문자열입니다.
+// stale: 이번 주 수집이 실패해 배포돼 있던 지난 자료를 다시 쓴 경우. week: 측정 주 시작일, today: 오늘(YYYY-MM-DD).
+export function freshNote({ week, stale, today }) {
+  if (!week) return "";
+  if (stale) return `GenRank.com에서 이번 주 자료를 받지 못해 ${week} 주간 자료를 그대로 보여 드립니다. 그 사이 받는 곳이 바뀌었을 수 있으니, 보내기 전에 받는 곳 아래 근거 링크로 지금도 출처인지 확인해 주세요.`;
+  const age = Math.floor((Date.parse(today) - Date.parse(week)) / 864e5);
+  if (age >= 15) return `${week} 주간 자료로, 측정한 지 ${age}일이 지났습니다. 이번 주 갱신이 늦어지고 있으니, 보내기 전에 받는 곳 아래 근거 링크로 지금도 출처인지 확인해 주세요.`;
+  return "";
+}
+
+// 다른 업체 사이트는 편지를 보내지 않고 우리 홈페이지에 올리므로 버튼 이름도 바꿉니다.
+export const doneLabel = (kind) => (kind === "own" ? "올렸어요" : "보냈어요");
+
 // 받는 곳: 여러 AI가 함께 읽은 순서 → 여러 질문에 나온 순서. GenRank 자신은 뺍니다.
 export function addresses(rep, max = 5) {
   return (rep?.citations?.domains || [])

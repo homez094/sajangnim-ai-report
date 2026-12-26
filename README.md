@@ -13,7 +13,7 @@
 npm run sample && node scripts/prerender.mjs && npm run serve
 #    prerender는 site/index.html에 내용을 채워 넣습니다. 확인 뒤에는 미리 복사해 둔 원본으로 되돌리세요.
 
-# 2) 자동 점검 28개 (API 호출 없음)
+# 2) 자동 점검 29개 (API 호출 없음)
 npm test
 
 # 3) 실제 데이터 받기 (키는 환경변수로만)
@@ -49,11 +49,13 @@ Node 20 이상, 설치할 패키지는 없습니다. 선택 환경변수: `CATEG
 | 서버 오류(404·5xx) | "이번 주 자료가 아직 없습니다." 또는 "서버가 ○○○ 오류를 보냈습니다." + 다시 시도 |
 | 인터넷 끊김 | "인터넷 연결을 확인해 주세요." + 다시 시도 |
 | 출처 자료가 빈 분야 | "이번 주 이 분야에는 AI가 출처로 쓴 사이트 자료가 없습니다. 다른 분야를 골라 주세요." |
+| 매주 월요일 GenRank API 수집이 실패한 경우 | Actions가 배포돼 있던 지난 자료를 다시 쓰고, 첫 화면 측정 주 아래에 "GenRank.com에서 이번 주 자료를 받지 못해 ○○ 주간 자료를 그대로 보여 드립니다…" (`#fresh`, 첫 HTML에 들어감) |
+| 측정한 지 15일이 넘은 자료(갱신이 멈춘 경우) | 여는 기기의 날짜로 다시 계산해 "측정한 지 ○일이 지났습니다. 이번 주 갱신이 늦어지고 있으니…" (`letter-core.js`의 `freshNote()`) |
 | 그 주 데이터 전체가 빈 경우(미리 그리기) | "이번 주 출처 자료가 없습니다. 다음 주 월요일 갱신 뒤 다시 열어 주세요." |
 | 보낸 편지함의 변화를 못 읽을 때 | "이번 주 변화를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요." |
 | 브라우저가 저장·복사를 막을 때 | "기록하지 못했습니다" / 본문을 선택해 두고 직접 복사 안내 |
 
-데이터 수집(`scripts/fetch-data.mjs`)은 GenRank API가 한도 초과나 오류를 돌려주면 멈추고, 이 경우 지난주 배포 화면이 그대로 유지됩니다.
+데이터 수집(`scripts/fetch-data.mjs`)은 GenRank API가 한도 초과나 오류를 돌려주면 멈춥니다. 그러면 `.github/workflows/deploy.yml`이 `scripts/reuse-data.mjs`로 배포돼 있던 지난 자료를 받아 `meta.stale`을 표시하고 다시 배포하므로, 빈 화면 대신 지난 자료와 그 사실을 함께 보여 줍니다. 다음 수집이 성공하면 표시는 사라집니다.
 
 ## 화면 디자인 (`site/letter.css`)
 - 휴대폰 390px 폭을 먼저 잡았고 320px에서도 가로로 넘치지 않습니다. 누르는 곳은 높이 44px 이상입니다.
@@ -92,7 +94,7 @@ scripts/normalize.mjs    응답 정규화·출처 집계
 scripts/insights.mjs     분야·질문 페이지용 집계, GenRank 원본 주소
 scripts/prerender.mjs    정적 HTML, sitemap, robots, RSS 생성
 scripts/make-sample.mjs  개발용 데이터(배포 금지)
-tests/                   자동 점검 28개
+tests/                   자동 점검 29개
 ```
 
 ## 한계와 데이터 이용 원칙

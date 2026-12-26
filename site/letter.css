@@ -15,7 +15,7 @@ label,legend{font-weight:700;font-size:15px}legend{padding:0}
 input,select{display:block;width:100%;min-height:50px;margin-top:6px;padding:10px 12px;font:inherit;color:inherit;background:#fff;border:1.5px solid var(--ink);border-radius:4px}
 input::placeholder{color:#6b7a71}
 .week{margin:8px 0 0;font-size:14px;color:var(--soft)}
-.status{margin:10px 0 0;font-size:15px}.status:empty{display:none}
+.status{margin:10px 0 0;font-size:15px}.notice{padding:10px 12px;background:#fff;border:1.5px solid var(--stamp);border-radius:4px;line-height:1.5}.status:empty{display:none}
 fieldset{border:0;margin:22px 0 0;padding:0;min-width:0}
 .to{list-style:none;margin:8px 0 0;padding:0;border-top:1.5px solid var(--ink)}
 .to li{border-bottom:1px solid #9fb3a7}

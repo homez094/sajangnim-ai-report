@@ -1,5 +1,5 @@
 // 첫 화면: 분야 → 받는 곳 → 글 채우기 → 보내기 → 답장 챙기기. 입력과 기록은 이 브라우저에만 저장합니다.
-import { addresses, buildLetter, evidence, firstPick, KIND, reach, whereText } from "./letter-core.js";
+import { addresses, buildLetter, doneLabel, evidence, firstPick, freshNote, KIND, reach, whereText } from "./letter-core.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -82,6 +82,7 @@ function renderLetter(changed) {
   $("#go").href = KIND[kind].mail ? `mailto:?subject=${encodeURIComponent(letter.title)}&body=${encodeURIComponent(letter.body)}` : `https://${a.domain}`;
   $("#go").textContent = KIND[kind].mail ? "메일 앱에서 열기" : `${a.domain} 열기`;
   $("#where").textContent = whereText(kind);
+  $("#done").textContent = doneLabel(kind);
   if (changed) { const s = $("#sheet"); s.classList.remove("changed"); void s.offsetWidth; s.classList.add("changed"); }
 }
 
@@ -93,7 +94,7 @@ function missing() {
 }
 $("#copy").onclick = async () => {
   if (missing()) return;
-  try { await navigator.clipboard.writeText(`${letter.title}\n\n${letter.body}`); $("#note").textContent = "편지를 복사했습니다. 보낸 뒤에는 ‘보냈어요’를 눌러 두세요."; }
+  try { await navigator.clipboard.writeText(`${letter.title}\n\n${letter.body}`); $("#note").textContent = `복사했습니다. ${kindNow() === "own" ? "올린" : "보낸"} 뒤에는 ‘${doneLabel(kindNow())}’를 눌러 두세요.`; }
   catch { getSelection().selectAllChildren($("#body")); $("#note").textContent = "자동 복사가 막혀 있어 본문을 선택해 두었습니다. 직접 복사해 주세요."; }
 };
 $("#go").onclick = (e) => { if (missing()) e.preventDefault(); };
@@ -137,7 +138,16 @@ function renderSent() {
   }));
 }
 
+// 측정 주가 오래됐는지 이 기기의 오늘 날짜로 다시 봅니다(배포 뒤 갱신이 멈춘 경우까지 알리기 위해).
+function checkFresh() {
+  const f = $("#fresh");
+  if (!f) return;
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  f.textContent = freshNote({ week: f.dataset.week, stale: f.hasAttribute("data-stale"), today: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` });
+}
+
 if ($("#first-data")) {
+  checkFresh();
   rep = JSON.parse($("#first-data").textContent);
   chosen = load("letter:kinds", {});
   const mine = load("letter:me", {});

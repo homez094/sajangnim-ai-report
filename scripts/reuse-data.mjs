@@ -22,8 +22,12 @@ try {
     c.agreement = rep.agreement?.score ?? null; // 계산 규칙이 바뀌면 분야 합의도도 다시 맞춤
     await writeFile(new URL(`c/${encodeURIComponent(c.key)}.json`, OUT), JSON.stringify(rep));
   }
-  index.meta = { ...index.meta, commit: (process.env.GITHUB_SHA || "").slice(0, 7) || index.meta.commit || null, reused_at: new Date().toISOString() };
+  // 주간 수집이 실패해 이 스크립트로 넘어온 경우(STALE_REASON), 첫 화면에 '지난 자료'라고 알리도록 표시합니다.
+  // 코드만 바뀐 push 재사용은 지금 표시를 그대로 이어받고, 다음 수집이 성공하면 새 meta로 지워집니다.
+  const stale = process.env.STALE_REASON ? { reason: process.env.STALE_REASON, at: new Date().toISOString() } : index.meta?.stale;
+  index.meta = { ...index.meta, ...(stale ? { stale } : {}), commit: (process.env.GITHUB_SHA || "").slice(0, 7) || index.meta.commit || null, reused_at: new Date().toISOString() };
   await writeFile(new URL("index.json", OUT), JSON.stringify(index));
+  if (process.env.STALE_REASON) console.log(`::warning::이번 주 GenRank 수집 실패(${process.env.STALE_REASON}) → ${index.meta.week_start} 주간 자료를 다시 배포하고 첫 화면에 알립니다.`);
   console.log(`배포본 데이터 재사용: 분야 ${index.categories.length}개 (API 호출 0회)`);
 } catch (e) {
   console.error("배포본 데이터를 받지 못했습니다:", e.message, "→ Actions에서 Run workflow로 새로 수집하세요.");
