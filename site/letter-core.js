@@ -33,6 +33,11 @@ export const SEEN = {
   "kcar.com": ["own", "중고차 업체 공식 사이트"],
   "kfzautohaus.com": ["own", "수입차 정비소 공식 사이트"],
   "carsuri.co.kr": ["own", "출장 정비 업체 공식 사이트"],
+  // 2026-12-27에 상위 출처 8곳 안에서 새로 열어 보고 더함 (blogekstra.com은 접속 거부로 그대로 둠)
+  "ahntaxasset.com": ["own", "건물관리 업체가 운영하는 관리 안내 사이트"],
+  "weolbu.com": ["own", "부동산·재테크 강의 업체 공식 사이트"],
+  "bebecook.com": ["own", "이유식 업체 공식 쇼핑몰"],
+  "doorkitchen.info": ["own", "반찬 새벽배송 업체 공식 사이트"],
 };
 const seen = (host) => SEEN[Object.keys(SEEN).find((d) => host === d || host.endsWith(`.${d}`))];
 export const aboutOf = (domain) => seen(String(domain || "").toLowerCase())?.[1] || "";
@@ -136,6 +141,27 @@ export function buildLetter({ kind, a, category, week, question, brand, fact, pr
     title: `“${question}” ${B}의 답`,
     body: `“${question}”\n${B}의 답은 이렇습니다.\n\n${F}${P ? `\n\n확인할 수 있는 곳: ${P}` : ""}\n\n이 글은 ${B}에서 직접 썼습니다.`,
   };
+}
+
+// 이번 주 알게 된 것: AI가 출처로 쓴 사이트 가운데 업체가 직접 운영하는 홈페이지(own)
+// beat: 그 분야에서 인용 건수가 가장 많은 곳보다 더 여러 AI가 읽은 경우
+export function ownSites(reports) {
+  const rows = [];
+  let total = 0;
+  const cats = new Set();
+  for (const rep of reports) {
+    const ds = (rep.citations?.domains || []).filter((d) => d.domain && !/(^|\.)genrank\.com$/.test(d.domain));
+    total += ds.length;
+    const top = ds.slice().sort((a, b) => b.responses - a.responses)[0];
+    for (const d of ds) {
+      if (kindOf(d) !== "own") continue;
+      cats.add(rep.key);
+      const a = { ...d, kind: "own", about: aboutOf(d.domain), cited: citedIn(rep, d.domain) };
+      rows.push({ key: rep.key, category: rep.name, rep, a, top, beat: d !== top && !!(d.models && top?.models && d.models > top.models) });
+    }
+  }
+  rows.sort((x, y) => (y.a.models || 0) - (x.a.models || 0) || y.a.responses - x.a.responses);
+  return { rows, total, cats: cats.size, beat: rows.filter((r) => r.beat).length, categories: reports.length };
 }
 
 // 이번 주 알게 된 것: 인용 건수 1위보다 더 여러 AI가 읽은 사이트

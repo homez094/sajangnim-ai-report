@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addresses, buildLetter, evidence, firstPick, kindOf, quietReaders, whereText } from "../site/letter-core.js";
+import { addresses, buildLetter, evidence, firstPick, kindOf, ownSites, quietReaders, whereText } from "../site/letter-core.js";
 
 const rep = { key: "services-education", name: "교육 서비스", week_start: "2026-12-20",
   citations: { domains: [
@@ -61,4 +61,12 @@ test("수집 실패나 오래된 자료는 첫 화면에 알리고, 제때 받�
   assert.equal(freshNote({ week: "", today: "2026-12-26" }), "");
   assert.equal(doneLabel("own"), "올렸어요");
   assert.equal(doneLabel("listing"), "보냈어요");
+});
+test("업체가 직접 운영하는 출처 사이트를 세고, 인용 1위보다 더 여러 AI가 읽었는지 표시", () => {
+  const r = { ...rep, citations: { domains: [...rep.citations.domains, { domain: "wayopet.com", type: "other", responses: 20, questions: 9, models: 5 }, { domain: "coway.com", type: "other", responses: 4, questions: 2, models: 1 }] } };
+  const o = ownSites([r]);
+  assert.equal(o.total, 5);
+  assert.deepEqual(o.rows.map((x) => [x.a.domain, x.beat]), [["wayopet.com", true], ["coway.com", false]]);
+  assert.equal(o.cats, 1); assert.equal(o.beat, 1);
+  assert.equal(ownSites([rep]).rows.length, 0);
 });

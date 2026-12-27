@@ -5,7 +5,7 @@
 // 사용: node scripts/prerender.mjs   (GitHub Actions에서 데이터 단계 다음에 실행)
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { canonBrand } from "../site/canon.js";
-import { addresses, buildLetter, doneLabel, evidence, firstPick, freshNote, KIND, quietReaders, reach, whereText } from "../site/letter-core.js";
+import { addresses, buildLetter, doneLabel, evidence, firstPick, freshNote, KIND, ownSites, quietReaders, reach, whereText } from "../site/letter-core.js";
 import { findings, brandIndex, brandSlug, grCategory, grQuestion, grBrand, GR, gameRound } from "./insights.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
@@ -271,12 +271,18 @@ async function homePage(reports, meta, rounds) {
 <p>${quiet.blogTop ? `${esc(week)} 주간, 분야 ${quiet.total}개 가운데 ${quiet.blogTop}개에서 인용이 가장 많은 곳은 blog.naver.com이었습니다. ` : ""}하지만 아래 사이트들은 인용 건수는 적어도 읽은 AI 수가 더 많습니다. 그래서 받는 곳은 건수보다 AI 수를 먼저 보고 줄을 세웁니다.</p>
 <ul>${rows.map((r) => `<li><b>${esc(r.d.domain)}</b> AI ${r.d.models}곳, 답변 ${r.d.responses}건<span>${esc(r.category)} 1위 출처 ${esc(r.top.domain)}: AI ${r.top.models}곳, 답변 ${r.top.responses}건 · <a href="${grCategory(r.key)}" rel="noopener">GenRank.com 원본</a></span></li>`).join("")}</ul>
 <p class="why">분야별 상위 출처 8곳 안에서 견준 수치입니다. 편지를 보낸다고 AI 답변에 실리는 것이 보장되지는 않습니다.</p></section>` : "";
+  const own = ownSites(reports);
+  const ownTop = own.rows.slice(0, 5);
+  const ownHtml = own.rows.length ? `<section class="facts" id="own"><h2>AI가 출처로 쓴 사이트 ${own.total}곳 가운데 ${own.rows.length}곳은 업체가 직접 운영하는 홈페이지였습니다</h2>
+<p>${esc(week)} 주간, 분야 ${own.categories}개 가운데 ${own.cats}개에서 AI가 다른 업체의 공식 사이트·쇼핑몰·안내 글을 답변 출처로 썼습니다.${own.beat ? ` 그중 ${own.beat}곳은 그 분야에서 인용이 가장 많은 곳보다 더 여러 AI가 읽었습니다.` : ""} 손님 질문에 답하는 글을 자기 홈페이지에 써 둔 업체가 그 글로 AI 답변에 출처로 실린 셈입니다.</p>
+<ul>${ownTop.map((r) => { const e = evidence(r.rep, r.a); return `<li><b>${esc(r.a.domain)}</b> AI ${r.a.models || 0}곳, 답변 ${r.a.responses}건<span>${esc(r.category)} · ${esc(r.a.about)}${r.beat ? ` · 인용 1위 ${esc(r.top.domain)}는 AI ${r.top.models}곳` : ""} · <a href="${esc(e.href)}" rel="noopener">${esc(e.text)} ↗</a> · <a href="#${esc(r.key)}~${esc(r.a.domain)}">우리 답 쓰기</a></span></li>`; }).join("")}</ul>
+<p class="why">이런 곳이 받는 곳에 나오면 편지를 보내지 않고, AI가 그곳에서 읽은 질문에 대한 우리 답을 우리 홈페이지에 올릴 글로 채워 드립니다. 업체 운영 여부는 사이트를 직접 열어 보고 분류했습니다(분야별 상위 출처 8곳 기준).</p></section>` : "";
   const more = `<section class="more"><h2>분야별 자료</h2><ul>${reports.map((r) => `<li><a href="c/${encodeURIComponent(r.key)}/">${esc(r.name)}</a><a href="${grCategory(r.key)}" rel="noopener">GenRank.com 원본</a></li>`).join("")}</ul>${rounds[0] ? `<p><a href="q/${encodeURIComponent(rounds[0].q.slug)}/#game">쉬어 가기: AI가 1위로 꼽은 브랜드 맞히기</a></p>` : ""}</section>`;
   const foot = `<footer class="foot"><p>출처: <a href="${GR}" rel="noopener">GenRank.com</a>, ${esc(week)} 주간. 매주 월요일 새로 받습니다.</p><p><a href="c/">전체 분야</a> · <a href="b/">브랜드 목록</a> · <a href="${REPO_URL}" rel="noopener">GitHub</a></p><p>GenRank.com 개발·영상 공모전 2027 출품작</p></footer>`;
   const css = (await readFile(new URL("letter.css", SITE), "utf8")).trim();
   const put = (html, name, text) => html.replace(new RegExp(`<!--${name}-->[\\s\\S]*?<!--/${name}-->`), () => `<!--${name}-->${text}<!--/${name}-->`);
   let home = await readFile(new URL("index.html", SITE), "utf8");
-  home = put(put(home, "desk", desk), "facts", facts + more);
+  home = put(put(home, "desk", desk), "facts", ownHtml + facts + more);
   return home
     .replace(/<link rel="stylesheet" href="letter.css">/, () => `<style>\n${css}\n</style>`)
     .replace(/<\/main>\n(?!<footer)/, () => `</main>\n${foot}\n`)

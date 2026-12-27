@@ -27,12 +27,20 @@ async function getCategory(key, onSlow) {
   } finally { clearTimeout(slow); clearTimeout(stop); }
 }
 
-async function openCategory(key) {
+// 받는 곳 목록: 여러 AI가 읽은 5곳. 아래 '알게 된 것'에서 고른 사이트가 5곳 밖이면 끝에 붙입니다.
+function pickList(data, want) {
+  const l = addresses(data);
+  if (!want || l.some((x) => x.domain === want)) return l;
+  const x = addresses(data, 99).find((y) => y.domain === want);
+  return x ? [...l, x] : l;
+}
+
+async function openCategory(key, want = "") {
   status.textContent = "받는 곳을 찾는 중입니다.";
   try {
     const data = await getCategory(key, () => (status.textContent = "응답이 늦어지고 있습니다. 조금만 기다려 주세요."));
     if ($("#cat").value !== key) return;
-    rep = data; list = addresses(rep); a = firstPick(list);
+    rep = data; list = pickList(rep, want); a = list.find((x) => x.domain === want) || firstPick(list);
     status.textContent = "";
     if (!a) { $("#to").replaceChildren(); $("#work").hidden = true; status.textContent = "이번 주 이 분야에는 AI가 출처로 쓴 사이트 자료가 없습니다. 다른 분야를 골라 주세요."; return; }
     $("#work").hidden = false;
@@ -42,7 +50,7 @@ async function openCategory(key) {
     if ($("#cat").value !== key) return;
     $("#work").hidden = true; $("#to").replaceChildren();
     status.textContent = `받는 곳을 불러오지 못했습니다. ${e.message} `;
-    const b = el("button", "다시 시도"); b.type = "button"; b.onclick = () => openCategory(key); status.append(b);
+    const b = el("button", "다시 시도"); b.type = "button"; b.onclick = () => openCategory(key, want); status.append(b);
   }
 }
 
@@ -153,8 +161,17 @@ if ($("#first-data")) {
   const mine = load("letter:me", {});
   for (const k in form) { form[k].value = mine[k] || ""; form[k].addEventListener("input", () => { save("letter:me", { brand: form.brand.value, fact: form.fact.value, proof: form.proof.value }); $("#note").textContent = ""; renderLetter(false); }); }
   $("#cat").onchange = (e) => openCategory(e.target.value);
-  const want = decodeURIComponent(location.hash.slice(1)) || load("letter:cat", "");
-  if (want && want !== rep.key && [...$("#cat").options].some((o) => o.value === want)) { $("#cat").value = want; openCategory(want); }
+  // 주소 끝 #분야 또는 #분야~사이트: 그 분야(와 받는 곳)를 열어 둡니다. 같은 화면 안의 링크로 바뀌어도 따라갑니다.
+  const fromHash = () => { const [k, d = ""] = decodeURIComponent(location.hash.slice(1)).split("~"); return { k, d }; };
+  const known = (k) => k && [...$("#cat").options].some((o) => o.value === k);
+  const h = fromHash(), want = known(h.k) ? h.k : load("letter:cat", "");
+  if (known(want) && (want !== rep.key || h.d)) { $("#cat").value = want; openCategory(want, h.d); }
   else { $("#cat").value = rep.key; list = addresses(rep); a = firstPick(list); renderAddresses(); renderLetter(false); }
+  addEventListener("hashchange", () => {
+    const { k, d } = fromHash();
+    if (!known(k)) return;
+    $("#cat").value = k; openCategory(k, d);
+    $(".desk")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   renderSent();
 }

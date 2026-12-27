@@ -13,7 +13,7 @@
 npm run sample && node scripts/prerender.mjs && npm run serve
 #    prerender는 site/index.html에 내용을 채워 넣습니다. 확인 뒤에는 미리 복사해 둔 원본으로 되돌리세요.
 
-# 2) 자동 점검 29개 (API 호출 없음)
+# 2) 자동 점검 30개 (API 호출 없음)
 npm test
 
 # 3) 실제 데이터 받기 (키는 환경변수로만)
@@ -94,7 +94,7 @@ scripts/normalize.mjs    응답 정규화·출처 집계
 scripts/insights.mjs     분야·질문 페이지용 집계, GenRank 원본 주소
 scripts/prerender.mjs    정적 HTML, sitemap, robots, RSS 생성
 scripts/make-sample.mjs  개발용 데이터(배포 금지)
-tests/                   자동 점검 29개
+tests/                   자동 점검 30개
 ```
 
 ## 한계와 데이터 이용 원칙
