@@ -140,6 +140,10 @@ async function main() {
       const report = buildCategoryReport({ category: cat, rankings, citations, questions, week_start: weekStart });
       const prev = await previousReport(cat.key);
       report.history = mergeHistory(prev?.history, rankings, weekStart || new Date().toISOString().slice(0, 10));
+      // 지난주 받는 곳(출처 사이트)과 AI 수를 함께 남겨, 첫 화면에서 이번 주 새로 들어온 곳·AI 수 변화를 보여 줍니다.
+      const pw = prev?.week_start || null;
+      if (pw && pw !== report.week_start) report.prev_citations = { week: pw, domains: (prev.citations?.domains || []).map((d) => ({ domain: d.domain, models: d.models || 0, responses: d.responses || 0 })) };
+      else if (prev?.prev_citations) report.prev_citations = prev.prev_citations;
       await writeFile(new URL(`c/${encodeURIComponent(cat.key)}.json`, OUT), JSON.stringify(report));
       index.push({ key: cat.key, name: cat.name, group: cat.group, top1: rankings[0]?.name || null, agreement: report.agreement?.score ?? null, topSourceType: report.citations.types[0]?.type || null });
       console.log(`✓ ${cat.name} (순위 ${rankings.length}, 질문 ${questions.length})`);
