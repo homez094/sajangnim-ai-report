@@ -70,3 +70,16 @@ test("업체가 직접 운영하는 출처 사이트를 세고, 인용 1위보�
   assert.equal(o.cats, 1); assert.equal(o.beat, 1);
   assert.equal(ownSites([rep]).rows.length, 0);
 });
+
+test("지난주 출처 목록과 견줘 새로 들어온 받는 곳과 AI 수 변화를 알림", async () => {
+  const { weekChange, newsLine } = await import("../site/letter-core.js");
+  const r = { citations: { domains: [{ domain: "a.kr", models: 4, responses: 3 }, { domain: "b.kr", models: 2, responses: 9 }, { domain: "c.kr", models: 3, responses: 2 }] },
+    prev_citations: { week: "2026-12-20", domains: [{ domain: "a.kr", models: 2, responses: 1 }, { domain: "c.kr", models: 3, responses: 5 }] } };
+  const l = r.citations.domains;
+  assert.deepEqual(weekChange(r, l[0]), { up: true, text: "지난주 AI 2곳" });
+  assert.equal(weekChange(r, l[1]).fresh, true);
+  assert.equal(weekChange(r, l[2]), null);
+  assert.match(newsLine(r, l), /3곳 가운데 1곳은 지난주\(2026-12-20 주간\) 출처 목록에 없던 곳.*1곳은 지난주보다 더 여러 AI/);
+  assert.equal(newsLine({ citations: r.citations }, l), "");
+  assert.equal(weekChange({}, l[0]), null);
+});

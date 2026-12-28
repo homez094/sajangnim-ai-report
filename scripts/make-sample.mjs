@@ -37,6 +37,8 @@ for (const c of cats) {
     hist = mergeHistory(hist, rankings.map((r, i) => ({ ...r, prev: null, rank: Math.max(1, ((i + shift) % 10) + 1) })), w);
   }
   report.history = mergeHistory(hist, rankings, "2026-12-13");
+  // 예시 지난주 출처(지어낸 값): 첫 사이트는 AI 수가 달랐고, 마지막 사이트는 지난주 목록에 없던 것으로
+  report.prev_citations = { week: "2026-12-06", domains: citations.domains.slice(0, -1).map((d, i) => ({ domain: d.domain, models: i === 0 ? d.models - 2 : d.models, responses: d.responses })) };
   await writeFile(new URL(`c/${c.key}.json`, OUT), JSON.stringify(report));
   index.push({ key: c.key, name: c.name, top1: rankings[0].name, agreement: report.agreement?.score ?? null, topSourceType: "portal" });
 }

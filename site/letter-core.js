@@ -111,6 +111,27 @@ export function evidence(rep, a) {
   return { text: `${rep?.name || "분야"} 출처 근거`, href: `${GRK}/c/${encodeURIComponent(rep?.key || "")}`, label: `${a?.domain}이 나온 GenRank.com ${rep?.name || ""} 분야` };
 }
 
+// 지난주와 견준 변화: 주간 수집 때 저장한 지난주 출처 목록(prev_citations)이 있을 때만 셉니다.
+const prevOf = (rep, domain) => rep?.prev_citations?.domains?.find((d) => d.domain === domain);
+export function weekChange(rep, a) {
+  if (!rep?.prev_citations?.domains || !a) return null;
+  const p = prevOf(rep, a.domain);
+  if (!p) return { fresh: true, text: "이번 주 새로" };
+  const now = a.models || 0, was = p.models || 0;
+  return now === was ? null : { up: now > was, text: `지난주 AI ${was}곳` };
+}
+
+// 받는 곳 목록 위 한 줄: 이번 주 무엇이 바뀌었는지. 비교할 지난주 자료가 없으면 빈 문자열입니다.
+export function newsLine(rep, list) {
+  const pw = rep?.prev_citations?.week;
+  if (!pw || !list?.length) return "";
+  const ch = list.map((x) => weekChange(rep, x));
+  const fresh = ch.filter((c) => c?.fresh).length, up = ch.filter((c) => c?.up).length;
+  if (fresh) return `받는 곳 ${list.length}곳 가운데 ${fresh}곳은 지난주(${pw} 주간) 출처 목록에 없던 곳입니다.${up ? ` ${up}곳은 지난주보다 더 여러 AI가 읽었습니다.` : ""}`;
+  if (up) return `지난주(${pw} 주간)보다 더 여러 AI가 읽은 받는 곳이 ${up}곳 있습니다.`;
+  return `받는 곳이 지난주(${pw} 주간)와 같습니다. 이미 보냈다면 아래 보낸 편지함에서 답장을 챙겨 보세요.`;
+}
+
 export function reach(a) {
   return `답변 ${a.responses}건`;
 }
