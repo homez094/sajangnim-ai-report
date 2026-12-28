@@ -38,6 +38,22 @@ export const SEEN = {
   "weolbu.com": ["own", "부동산·재테크 강의 업체 공식 사이트"],
   "bebecook.com": ["own", "이유식 업체 공식 쇼핑몰"],
   "doorkitchen.info": ["own", "반찬 새벽배송 업체 공식 사이트"],
+  // 2026-12-28 새 주(12-27) 자료에서 상위 출처 8곳 안에 새로 나온 곳을 열어 보고 더함 (namu.wiki는 누구나 고치는 위키라 그대로 둠)
+  "bilrigorental.com": ["listing", "23개 렌탈사 조건을 견주는 가전 렌탈 비교 사이트"],
+  "kimstudy.com": ["listing", "과외 선생님을 찾고 제안받는 과외 플랫폼"],
+  "ban-life.com": ["listing", "반려동물 동반 숙소·장소 찾기와 예약 앱"],
+  "gobang.kr": ["listing", "원룸텔·쉐어하우스 등 1인 주거 비교 플랫폼"],
+  "moca.photo": ["listing", "스튜디오·드레스·메이크업 업체가 입점한 웨딩 편집샵"],
+  "lge.co.kr": ["own", "가전 제조사 공식 사이트"],
+  "ybmedu.com": ["own", "어학원 공식 사이트"],
+  "24worldpet.com": ["own", "24시 동물병원 공식 사이트"],
+  "21gram.co.kr": ["own", "반려동물 장례식장 공식 사이트"],
+  "eatlikeit.com": ["own", "샐러드 정기배송 업체 공식 쇼핑몰"],
+  "laclachansang.co.kr": ["own", "반찬 정기배송 업체 공식 쇼핑몰"],
+  "lohasmeal.com": ["own", "이유식 새벽배송 업체 공식 쇼핑몰"],
+  "dalock.kr": ["own", "셀프 스토리지 업체 공식 사이트"],
+  "010car.kr": ["own", "주정차 단속 알림·내차 팔기 서비스 업체 사이트"],
+  "hyundai.com": ["own", "자동차 제조사 공식 사이트"],
 };
 const seen = (host) => SEEN[Object.keys(SEEN).find((d) => host === d || host.endsWith(`.${d}`))];
 export const aboutOf = (domain) => seen(String(domain || "").toLowerCase())?.[1] || "";
