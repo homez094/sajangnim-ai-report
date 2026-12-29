@@ -1,5 +1,5 @@
 // 첫 화면: 분야 → 받는 곳 → 글 채우기 → 보내기 → 답장 챙기기. 입력과 기록은 이 브라우저에만 저장합니다.
-import { addresses, buildLetter, doneLabel, evidence, firstPick, freshNote, KIND, newsLine, reach, weekChange, whereText } from "./letter-core.js";
+import { addresses, buildLetter, doneLabel, evidence, firstPick, freshNote, homeName, KIND, ownChannel, newsLine, reach, weekChange, whereText } from "./letter-core.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -86,7 +86,7 @@ function renderLetter(changed) {
   $("#sheet").hidden = !ready; $("#send").hidden = !ready;
   if (!ready) return;
   $("#job").textContent = KIND[kind].job;
-  $("#domain").textContent = kind === "own" ? "우리 홈페이지" : a.domain;
+  $("#domain").textContent = homeName(kind, a.domain);
   $("#mark").replaceChildren(el("b", a.models ? `AI ${a.models}곳` : `${a.responses}건`), "이번 주 읽음");
   $("#subject").textContent = letter.title; $("#body").textContent = letter.body;
   $("#go").hidden = kind === "own";
@@ -105,14 +105,14 @@ function missing() {
 }
 $("#copy").onclick = async () => {
   if (missing()) return;
-  try { await navigator.clipboard.writeText(`${letter.title}\n\n${letter.body}`); $("#note").textContent = `복사했습니다. ${kindNow() === "own" ? "올린" : "보낸"} 뒤에는 ‘${doneLabel(kindNow())}’를 눌러 두세요.`; }
+  try { await navigator.clipboard.writeText(`${letter.title}\n\n${letter.body}`); $("#note").textContent = `복사했습니다. ${ownChannel(kindNow()) ? "올린" : "보낸"} 뒤에는 ‘${doneLabel(kindNow())}’를 눌러 두세요.`; }
   catch { getSelection().selectAllChildren($("#body")); $("#note").textContent = "자동 복사가 막혀 있어 본문을 선택해 두었습니다. 직접 복사해 주세요."; }
 };
 $("#go").onclick = (e) => { if (missing()) e.preventDefault(); };
 $("#done").onclick = () => {
   if (missing()) return;
   const all = load("letters:v1", []);
-  all.unshift({ id: Date.now(), key: rep.key, category: rep.name, domain: kindNow() === "own" ? "우리 홈페이지" : a.domain, source: a.domain, job: KIND[kindNow()].job, brand: form.brand.value.trim(), week: rep.week_start, models: a.models || 0, responses: a.responses, state: "" });
+  all.unshift({ id: Date.now(), key: rep.key, category: rep.name, domain: homeName(kindNow(), a.domain), source: a.domain, job: KIND[kindNow()].job, brand: form.brand.value.trim(), week: rep.week_start, models: a.models || 0, responses: a.responses, state: "" });
   $("#note").textContent = save("letters:v1", all.slice(0, 40)) ? "보낸 편지함에 넣었습니다." : "이 브라우저가 저장을 막고 있어 기록하지 못했습니다.";
   renderSent();
 };

@@ -54,6 +54,9 @@ export const SEEN = {
   "dalock.kr": ["own", "셀프 스토리지 업체 공식 사이트"],
   "010car.kr": ["own", "주정차 단속 알림·내차 팔기 서비스 업체 사이트"],
   "hyundai.com": ["own", "자동차 제조사 공식 사이트"],
+  // 누구나 고치는 위키: 업체가 직접 홍보 문구를 넣는 곳이 아니라, 우리 답은 우리 채널에 올리고 틀린 사실만 출처와 함께 알립니다.
+  "namu.wiki": ["wiki", "누구나 고치는 온라인 위키"],
+  "wikipedia.org": ["wiki", "누구나 고치는 온라인 백과사전"],
 };
 const seen = (host) => SEEN[Object.keys(SEEN).find((d) => host === d || host.endsWith(`.${d}`))];
 export const aboutOf = (domain) => seen(String(domain || "").toLowerCase())?.[1] || "";
@@ -74,6 +77,7 @@ export const KIND = {
   talk: { label: "커뮤니티·질문답변", job: "밝히고 다는 답글", mail: false },
   place: { label: "지도·앱 장터", job: "우리 등록 정보 고치기", mail: false },
   own: { label: "다른 업체 홈페이지", job: "우리 홈페이지에 실을 답", mail: false },
+  wiki: { label: "누구나 고치는 위키", job: "우리 채널에 올릴 답", mail: false },
   check: { label: "아직 모르는 곳", job: "열어 보고 어떤 곳인지 고르기", mail: false },
 };
 
@@ -87,8 +91,10 @@ export function freshNote({ week, stale, today }) {
   return "";
 }
 
-// 다른 업체 사이트는 편지를 보내지 않고 우리 홈페이지에 올리므로 버튼 이름도 바꿉니다.
-export const doneLabel = (kind) => (kind === "own" ? "올렸어요" : "보냈어요");
+// 다른 업체 사이트와 위키는 그곳에 보내지 않고 우리 채널에 올리므로 받는 곳 이름과 버튼 이름도 바꿉니다.
+export const ownChannel = (kind) => kind === "own" || kind === "wiki";
+export const homeName = (kind, domain) => (kind === "own" ? "우리 홈페이지" : kind === "wiki" ? "우리 블로그·홈페이지" : domain);
+export const doneLabel = (kind) => (ownChannel(kind) ? "올렸어요" : "보냈어요");
 
 // 받는 곳: 여러 AI가 함께 읽은 순서 → 여러 질문에 나온 순서. GenRank 자신은 뺍니다.
 export function addresses(rep, max = 5) {
@@ -116,6 +122,7 @@ export const firstPick = (list) => list.find((a) => KIND[a.kind].mail) || list.f
 export function whereText(kind) {
   if (KIND[kind]?.mail) return "받는 주소는 사이트 아래쪽의 문의·제보 메일을 확인해 넣어 주세요.";
   if (kind === "own") return "다른 업체가 운영하는 곳이라 편지를 보내지 않습니다. AI가 이곳에서 읽은 질문에 우리 답을 써서 우리 홈페이지나 블로그에 올려 두세요.";
+  if (kind === "wiki") return "누구나 고치는 위키라, 업체가 직접 우리 소개나 홍보 문구를 넣으면 안 됩니다. 이 답은 우리 블로그나 홈페이지에 올리고, 위키 문서에 틀린 사실이 있으면 직접 고치지 말고 토론 페이지에 확인할 수 있는 출처와 함께 알려 주세요.";
   return "올리기 전에 그곳의 홍보 규칙을 확인하고, 브랜드에서 쓴 글이라는 점을 밝혀 주세요.";
 }
 

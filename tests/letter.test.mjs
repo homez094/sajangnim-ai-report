@@ -44,6 +44,15 @@ test("다른 업체 홈페이지는 편지를 보내라고 하지 않고 우리 
   assert.match(whereText("own"), /편지를 보내지 않습니다/);
   assert.match(whereText("listing"), /문의·제보 메일/);
 });
+test("누구나 고치는 위키는 '모르는 곳'이 아니라, 홍보 수정 대신 우리 채널에 답을 올리고 틀린 사실은 토론 페이지에 알리라고 안내", async () => {
+  const { doneLabel, homeName } = await import("../site/letter-core.js");
+  assert.equal(kindOf({ domain: "namu.wiki", type: "other" }), "wiki");
+  assert.equal(kindOf({ domain: "ko.wikipedia.org", type: "other" }), "wiki");
+  assert.match(whereText("wiki"), /직접 고치지 말고 토론 페이지/);
+  assert.equal(doneLabel("wiki"), "올렸어요");
+  assert.equal(homeName("wiki", "namu.wiki"), "우리 블로그·홈페이지");
+  assert.equal(homeName("listing", "rentre.kr"), "rentre.kr");
+});
 
 test("받는 곳마다 그 사이트를 출처로 쓴 GenRank.com 질문 원본, 없으면 분야 원본", () => {
   const [unknown, cls] = addresses(rep);
