@@ -155,6 +155,27 @@ export function newsLine(rep, list) {
   return `받는 곳이 지난주(${pw} 주간)와 같습니다. 이미 보냈다면 아래 보낸 편지함에서 답장을 챙겨 보세요.`;
 }
 
+// 다시 열었을 때 첫 화면 위 한 줄: 예전 주에 보낸 받는 곳이 이번 측정에서 어떻게 됐는지.
+// letters는 보낸 편지함 기록, reps는 분야 key → 그 분야 이번 주 자료. 견줄 것이 없으면 빈 문자열입니다.
+export function backLine(letters, reps) {
+  const seenKey = new Set(), n = { up: 0, same: 0, down: 0, gone: 0 };
+  let week = "", open = 0;
+  for (const x of letters || []) {
+    const r = reps?.[x.key], k = `${x.key}~${x.source}`;
+    if (!r?.week_start || r.week_start === x.week || seenKey.has(k)) continue;
+    seenKey.add(k); week = week || r.week_start;
+    if (!x.state) open++;
+    const now = r.citations?.domains?.find((d) => d.domain === x.source);
+    if (!now) n.gone++;
+    else { const a = now.models || 0, b = x.models || 0; n[a > b ? "up" : a < b ? "down" : "same"]++; }
+  }
+  const total = n.up + n.same + n.down + n.gone;
+  if (!total) return "";
+  const parts = [n.up && `${n.up}곳은 더 여러 AI가 읽었고`, n.same && `${n.same}곳은 그대로였고`, n.down && `${n.down}곳은 읽은 AI가 줄었고`, n.gone && `${n.gone}곳은 상위 출처에서 빠졌습니다`].filter(Boolean);
+  const said = parts.join(", ").replace(/고$/, "습니다");
+  return `지난번에 보낸 곳 ${total}곳을 ${week} 주간 측정과 견줘 보니 ${said}.${open ? ` 답장 여부를 아직 적지 않은 편지가 ${open}통 있습니다.` : ""}${n.gone ? " 빠진 곳 대신 아래 받는 곳에서 이번 주 한 통을 골라 보세요." : ""}`;
+}
+
 export function reach(a) {
   return `답변 ${a.responses}건`;
 }

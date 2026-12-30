@@ -1,5 +1,5 @@
 // 첫 화면: 분야 → 받는 곳 → 글 채우기 → 보내기 → 답장 챙기기. 입력과 기록은 이 브라우저에만 저장합니다.
-import { addresses, buildLetter, doneLabel, evidence, firstPick, freshNote, homeName, KIND, ownChannel, newsLine, reach, weekChange, whereText } from "./letter-core.js";
+import { addresses, backLine, buildLetter, doneLabel, evidence, firstPick, freshNote, homeName, KIND, ownChannel, newsLine, reach, weekChange, whereText } from "./letter-core.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -114,7 +114,7 @@ $("#done").onclick = () => {
   const all = load("letters:v1", []);
   all.unshift({ id: Date.now(), key: rep.key, category: rep.name, domain: homeName(kindNow(), a.domain), source: a.domain, job: KIND[kindNow()].job, brand: form.brand.value.trim(), week: rep.week_start, models: a.models || 0, responses: a.responses, state: "" });
   $("#note").textContent = save("letters:v1", all.slice(0, 40)) ? "보낸 편지함에 넣었습니다." : "이 브라우저가 저장을 막고 있어 기록하지 못했습니다.";
-  renderSent();
+  renderSent(); renderBack();
 };
 document.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => { chosen[a.domain] = b.dataset.kind; save("letter:kinds", chosen); renderLetter(true); }));
 
@@ -136,7 +136,7 @@ function renderSent() {
     li.append(el("b", x.domain), info, diff);
     for (const s of ["답장 받음", "반영됨", "답 없음"]) {
       const b = el("button", s); b.type = "button"; b.setAttribute("aria-pressed", String(x.state === s));
-      b.onclick = () => { save("letters:v1", load("letters:v1", []).map((y) => (y.id === x.id ? { ...y, state: y.state === s ? "" : s } : y))); renderSent(); };
+      b.onclick = () => { save("letters:v1", load("letters:v1", []).map((y) => (y.id === x.id ? { ...y, state: y.state === s ? "" : s } : y))); renderSent(); renderBack(); };
       li.append(b);
     }
     const cal = el("button", "7일 뒤 달력 알림"); cal.type = "button"; cal.onclick = () => reminder(x); li.append(cal);
@@ -147,6 +147,17 @@ function renderSent() {
     }).catch(() => (diff.textContent = "이번 주 변화를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요."));
     return li;
   }));
+}
+
+// 다시 열었을 때 맨 위 한 줄: 지난 주에 보낸 곳이 이번 측정에서 어떻게 됐는지. 불러오지 못한 분야는 빼고 셉니다.
+async function renderBack() {
+  const box = $("#back"), all = load("letters:v1", []);
+  if (!box) return;
+  if (!all.length) { box.replaceChildren(); return; }
+  const reps = {};
+  await Promise.all([...new Set(all.map((x) => x.key))].map((k) => getCategory(k).then((r) => (reps[k] = r)).catch(() => {})));
+  const text = backLine(all, reps);
+  box.replaceChildren(...(text ? [`${text} `, link("보낸 편지함 보기", "#sent")] : []));
 }
 
 // 측정 주가 오래됐는지 이 기기의 오늘 날짜로 다시 봅니다(배포 뒤 갱신이 멈춘 경우까지 알리기 위해).
@@ -176,5 +187,5 @@ if ($("#first-data")) {
     $("#cat").value = k; openCategory(k, d);
     $(".desk")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  renderSent();
+  renderSent(); renderBack();
 }

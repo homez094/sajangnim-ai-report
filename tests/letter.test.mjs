@@ -92,3 +92,16 @@ test("지난주 출처 목록과 견줘 새로 들어온 받는 곳과 AI 수 �
   assert.equal(newsLine({ citations: r.citations }, l), "");
   assert.equal(weekChange({}, l[0]), null);
 });
+
+test("다시 열었을 때 지난 주에 보낸 곳이 이번 측정에서 어떻게 됐는지 한 줄로 알림", async () => {
+  const { backLine } = await import("../site/letter-core.js");
+  const reps = { a: { week_start: "2026-12-27", citations: { domains: [{ domain: "x.kr", models: 5 }, { domain: "y.kr", models: 3 }] } } };
+  const old = [{ key: "a", source: "x.kr", week: "2026-12-20", models: 3 }, { key: "a", source: "y.kr", week: "2026-12-20", models: 3, state: "답장 받음" }, { key: "a", source: "z.kr", week: "2026-12-20", models: 2 }, { key: "a", source: "x.kr", week: "2026-12-20", models: 3 }];
+  const t = backLine(old, reps);
+  assert.match(t, /보낸 곳 3곳을 2026-12-27 주간 측정과 견줘 보니 1곳은 더 여러 AI가 읽었고, 1곳은 그대로였고, 1곳은 상위 출처에서 빠졌습니다\./);
+  assert.match(t, /아직 적지 않은 편지가 2통/);
+  assert.match(t, /빠진 곳 대신/);
+  assert.equal(backLine([{ key: "a", source: "x.kr", week: "2026-12-27", models: 5 }], reps), "");
+  assert.equal(backLine([{ key: "b", source: "x.kr", week: "2026-12-20", models: 5 }], reps), "");
+  assert.equal(backLine([], reps), "");
+});
