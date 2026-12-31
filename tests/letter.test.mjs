@@ -105,3 +105,15 @@ test("다시 열었을 때 지난 주에 보낸 곳이 이번 측정에서 어�
   assert.equal(backLine([{ key: "b", source: "x.kr", week: "2026-12-20", models: 5 }], reps), "");
   assert.equal(backLine([], reps), "");
 });
+
+test("편지 빈칸 조각: 안 채운 브랜드·사실만 빈칸으로 나누고 채우면 사라짐", async () => {
+  const { blankParts, buildLetter, BLANK } = await import("../site/letter-core.js");
+  const a = { domain: "x.kr", responses: 3, models: 2 };
+  const empty = buildLetter({ kind: "listing", a, category: "분야", week: "2026-12-27", question: "질문" });
+  const parts = blankParts(empty.body);
+  assert.ok(parts.some((p) => p.blank === "brand") && parts.some((p) => p.blank === "fact"));
+  assert.equal(parts.map((p) => p.text).join(""), empty.body);
+  const full = buildLetter({ kind: "listing", a, category: "분야", week: "2026-12-27", question: "질문", brand: "우리가게", fact: "월 1만원" });
+  assert.ok(blankParts(full.body).every((p) => !p.blank));
+  assert.ok(!full.body.includes(BLANK.brand));
+});

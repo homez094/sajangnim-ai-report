@@ -1,5 +1,5 @@
 // 첫 화면: 분야 → 받는 곳 → 글 채우기 → 보내기 → 답장 챙기기. 입력과 기록은 이 브라우저에만 저장합니다.
-import { addresses, backLine, buildLetter, doneLabel, evidence, firstPick, freshNote, homeName, KIND, ownChannel, newsLine, reach, weekChange, whereText } from "./letter-core.js";
+import { addresses, backLine, blankParts, buildLetter, doneLabel, evidence, firstPick, freshNote, homeName, KIND, ownChannel, newsLine, reach, weekChange, whereText } from "./letter-core.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -88,7 +88,7 @@ function renderLetter(changed) {
   $("#job").textContent = KIND[kind].job;
   $("#domain").textContent = homeName(kind, a.domain);
   $("#mark").replaceChildren(el("b", a.models ? `AI ${a.models}곳` : `${a.responses}건`), "이번 주 읽음");
-  $("#subject").textContent = letter.title; $("#body").textContent = letter.body;
+  $("#subject").replaceChildren(...withBlanks(letter.title)); $("#body").replaceChildren(...withBlanks(letter.body));
   $("#go").hidden = kind === "own";
   $("#go").href = KIND[kind].mail ? `mailto:?subject=${encodeURIComponent(letter.title)}&body=${encodeURIComponent(letter.body)}` : `https://${a.domain}`;
   $("#go").textContent = KIND[kind].mail ? "메일 앱에서 열기" : `${a.domain} 열기`;
@@ -96,6 +96,22 @@ function renderLetter(changed) {
   $("#done").textContent = doneLabel(kind);
   if (changed) { const s = $("#sheet"); s.classList.remove("changed"); void s.offsetWidth; s.classList.add("changed"); }
 }
+
+// 아직 안 채운 빈칸은 눌러서 그 입력칸으로 갈 수 있는 버튼으로 보여 줍니다.
+const BLANK_LABEL = { brand: "브랜드 이름 칸으로 가서 채우기", fact: "사실 한 가지 칸으로 가서 채우기" };
+function withBlanks(text) {
+  return blankParts(text).map((p) => {
+    if (!p.blank) return p.text;
+    const b = el("button", p.text, "blank"); b.type = "button"; b.dataset.for = p.blank; b.setAttribute("aria-label", BLANK_LABEL[p.blank]);
+    return b;
+  });
+}
+$("#sheet")?.addEventListener("click", (e) => {
+  const k = e.target.closest?.(".blank")?.dataset.for;
+  if (!k || !form[k]) return;
+  form[k].scrollIntoView({ behavior: "smooth", block: "center" });
+  form[k].focus({ preventScroll: true });
+});
 
 function missing() {
   for (const [k, msg] of [["brand", "브랜드 이름을 넣어 주세요."], ["fact", "손님이 확인할 수 있는 사실을 한 가지 적어 주세요."]]) {

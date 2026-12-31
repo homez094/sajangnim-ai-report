@@ -180,9 +180,26 @@ export function reach(a) {
   return `답변 ${a.responses}건`;
 }
 
+// 편지에서 아직 채우지 않은 빈칸. 미리보기에서 눌러 그 입력칸으로 갈 수 있게 표시합니다.
+export const BLANK = { brand: "(브랜드 이름)", fact: "(손님이 확인할 수 있는 사실 한 가지)" };
+
+// 글을 [보통 글, 빈칸] 조각으로 나눕니다. 빈칸 조각은 { blank: "brand" | "fact", text }.
+export function blankParts(text) {
+  const out = [];
+  const re = new RegExp(Object.values(BLANK).map((t) => t.replace(/[()]/g, "\\$&")).join("|"), "g");
+  let at = 0;
+  for (const m of String(text).matchAll(re)) {
+    if (m.index > at) out.push({ text: text.slice(at, m.index) });
+    out.push({ blank: m[0] === BLANK.brand ? "brand" : "fact", text: m[0] });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}
+
 export function buildLetter({ kind, a, category, week, question, brand, fact, proof }) {
-  const B = brand?.trim() || "(브랜드 이름)";
-  const F = fact?.trim() || "(손님이 확인할 수 있는 사실 한 가지)";
+  const B = brand?.trim() || BLANK.brand;
+  const F = fact?.trim() || BLANK.fact;
   const P = proof?.trim();
   const why = `GenRank.com ${week} 주간 집계를 보니, 손님이 AI에게 ${category} 관련 질문을 했을 때 나온 답변 ${a.responses}건${a.models ? `(AI ${a.models}곳)` : ""}에 ${a.domain} 페이지가 출처로 쓰였습니다.`;
   const facts = `알려 드리는 사실: ${F}${P ? `\n확인할 수 있는 곳: ${P}` : ""}`;
