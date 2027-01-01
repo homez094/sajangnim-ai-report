@@ -197,11 +197,11 @@ export function blankParts(text) {
   return out;
 }
 
-export function buildLetter({ kind, a, category, week, question, brand, fact, proof }) {
+export function buildLetter({ kind, a, category, week, question, brand, fact, proof, date }) {
   const B = brand?.trim() || BLANK.brand;
   const F = fact?.trim() || BLANK.fact;
   const P = proof?.trim();
-  const why = `GenRank.com ${week} 주간 집계를 보니, 손님이 AI에게 ${category} 관련 질문을 했을 때 나온 답변 ${a.responses}건${a.models ? `(AI ${a.models}곳)` : ""}에 ${a.domain} 페이지가 출처로 쓰였습니다.`;
+  const why = `GenRank.com ${week} 주간 집계를 보니, 손님이 AI에게 ${category} 관련 질문을 했을 때 나온 답변 ${a.responses}건${a.models ? `(AI ${a.models}곳)` : ""}에 ${a.domain} 페이지가 출처로 쓰였습니다.${a.cited?.[0] ? ` 그중 하나는 “${a.cited[0].text}”라는 질문이었고, ${a.cited[0].by.join(", ")}가 답하면서 이곳을 출처로 썼습니다.` : ""}`;
   const facts = `알려 드리는 사실: ${F}${P ? `\n확인할 수 있는 곳: ${P}` : ""}`;
   if (kind === "listing") return {
     title: `[정보 확인 요청] ${B} / ${category}`,
@@ -221,7 +221,7 @@ export function buildLetter({ kind, a, category, week, question, brand, fact, pr
   };
   return {
     title: `“${question}” ${B}의 답`,
-    body: `“${question}”\n${B}의 답은 이렇습니다.\n\n${F}${P ? `\n\n확인할 수 있는 곳: ${P}` : ""}\n\n이 글은 ${B}에서 직접 썼습니다.`,
+    body: `“${question}”\n${B}의 답은 이렇습니다.\n\n${F}${P ? `\n\n확인할 수 있는 곳: ${P}` : ""}\n\n이 글은 ${B}에서 직접 썼습니다.${date ? ` ${date} 기준 내용이며,` : ""} 내용이 바뀌면 이 글도 고치겠습니다.`,
   };
 }
 

@@ -117,3 +117,14 @@ test("편지 빈칸 조각: 안 채운 브랜드·사실만 빈칸으로 나누�
   assert.ok(blankParts(full.body).every((p) => !p.blank));
   assert.ok(!full.body.includes(BLANK.brand));
 });
+test("정보 수정 문의에 그 사이트를 출처로 쓴 실제 질문이, 우리 답 글에 기준 날짜가 들어감", async () => {
+  const { buildLetter } = await import("../site/letter-core.js");
+  const a = { domain: "a.test", responses: 3, models: 2, cited: [{ slug: "q1", text: "학원 추천해 줘", by: ["Gemini", "Claude"] }] };
+  const l = buildLetter({ kind: "listing", a, category: "교육", week: "2026-12-27", question: "학원 추천해 줘", brand: "우리학원", fact: "월 12만 원" });
+  assert.ok(l.body.includes("“학원 추천해 줘”라는 질문이었고, Gemini, Claude가 답하면서 이곳을 출처로 썼습니다."));
+  const none = buildLetter({ kind: "press", a: { ...a, cited: [] }, category: "교육", week: "2026-12-27", question: "교육", brand: "우리학원", fact: "월 12만 원" });
+  assert.ok(!none.body.includes("그중 하나는"));
+  const own = buildLetter({ kind: "own", a, category: "교육", week: "2026-12-27", question: "학원 추천해 줘", brand: "우리학원", fact: "월 12만 원", date: "2027-01-01" });
+  assert.ok(own.body.includes("이 글은 우리학원에서 직접 썼습니다. 2027-01-01 기준 내용이며, 내용이 바뀌면 이 글도 고치겠습니다."));
+  assert.ok(!buildLetter({ kind: "own", a, category: "교육", week: "w", question: "q", brand: "b", fact: "f" }).body.includes("기준 내용"));
+});

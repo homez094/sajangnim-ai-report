@@ -72,10 +72,12 @@ function renderAddresses() {
 const kindNow = () => (a.kind === "check" ? chosen[a.domain] || "check" : a.kind);
 const link = (text, href) => { const l = el("a", text); l.href = href; l.rel = "noopener"; return l; };
 
+const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+
 function renderLetter(changed) {
   const kind = kindNow(), week = rep.week_start;
   const q = a.cited[0] || rep.questions?.[0];
-  letter = buildLetter({ kind, a, category: rep.name, week, question: q?.text || rep.name, brand: form.brand.value, fact: form.fact.value, proof: form.proof.value });
+  letter = buildLetter({ kind, a, category: rep.name, week, question: q?.text || rep.name, brand: form.brand.value, fact: form.fact.value, proof: form.proof.value, date: today() });
   const why = $("#why");
   why.replaceChildren(a.about ? `${a.domain}: ${a.about}. ` : "", a.cited[0] ? `이번 주 “${a.cited[0].text}”에 답할 때 ${a.cited[0].by.join(", ")}가 이곳을 출처로 썼습니다. ` : `이번 주 ${rep.name} 답변에서 출처로 쓰였습니다. `,
     link(a.cited[0] ? "GenRank.com에서 답변 보기" : "GenRank.com에서 분야 보기", a.cited[0]?.slug ? `${GR}/q/${encodeURIComponent(a.cited[0].slug)}` : `${GR}/c/${encodeURIComponent(rep.key)}`));
