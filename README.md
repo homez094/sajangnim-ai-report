@@ -5,7 +5,9 @@
 - 배포 주소: https://homez094.github.io/sajangnim-ai-report/
 - 쓰는 사람: 월요일 오전, 홍보에 쓸 시간이 10분뿐인 작은 브랜드·앱·서비스 담당자. 이번 주 어디에 무엇을 써야 할지 정하지 못했을 때 엽니다.
 
-<img src="docs/phone.png" width="300" alt="휴대폰 첫 화면: 분야를 고르고 받는 곳을 정하는 화면">
+<img src="docs/phone.png" width="300" alt="휴대폰 첫 화면: 분야를 고르고 받는 곳을 정하는 화면"> <img src="docs/phone-letter.png" width="300" alt="휴대폰 편지 화면: 받는 곳에 맞춘 등록·정보 수정 문의, 안 채운 자리는 빨간 점선 빈칸">
+
+배포된 사이트를 폭 390px 휴대폰 화면으로 연 모습입니다(2027-01-02 캡처, 2026-12-27 주간 실제 데이터, 교육 서비스 분야). 왼쪽은 첫 화면의 받는 곳 목록, 오른쪽은 amazingtalker.co.kr을 받는 곳으로 고른 편지로, 그 사이트를 출처로 쓴 실제 질문과 AI 이름이 들어가고 아직 채우지 않은 브랜드 이름·사실 자리는 빨간 점선 빈칸으로 남습니다.
 
 ## 바로 실행하기
 ```bash
@@ -13,7 +15,7 @@
 npm run sample && node scripts/prerender.mjs && npm run serve
 #    prerender는 site/index.html에 내용을 채워 넣습니다. 확인 뒤에는 미리 복사해 둔 원본으로 되돌리세요.
 
-# 2) 자동 점검 31개 (API 호출 없음)
+# 2) 자동 점검 35개 (API 호출 없음)
 npm test
 
 # 3) 실제 데이터 받기 (키는 환경변수로만)
@@ -94,7 +96,7 @@ scripts/normalize.mjs    응답 정규화·출처 집계
 scripts/insights.mjs     분야·질문 페이지용 집계, GenRank 원본 주소
 scripts/prerender.mjs    정적 HTML, sitemap, robots, RSS 생성
 scripts/make-sample.mjs  개발용 데이터(배포 금지)
-tests/                   자동 점검 31개
+tests/                   자동 점검 35개
 ```
 
 ## 한계와 데이터 이용 원칙
